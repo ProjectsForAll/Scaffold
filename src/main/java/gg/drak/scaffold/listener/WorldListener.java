@@ -1,0 +1,55 @@
+package gg.drak.scaffold.listener;
+
+import gg.drak.scaffold.Scaffold;
+import gg.drak.scaffold.storage.BlockStore;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.world.ChunkLoadEvent;
+import org.bukkit.event.world.ChunkUnloadEvent;
+import org.bukkit.event.world.WorldLoadEvent;
+
+/**
+ * Hydrates block cache and optionally gives the guide on join.
+ */
+public final class WorldListener extends AbstractConglomerate {
+    @EventHandler
+    public void onChunkLoad(ChunkLoadEvent event) {
+        Scaffold.getBlockStore().loadChunk(event.getChunk());
+    }
+
+    @EventHandler
+    public void onChunkUnload(ChunkUnloadEvent event) {
+        Scaffold.getBlockStore().unloadChunk(event.getChunk());
+    }
+
+    @EventHandler
+    public void onWorldLoad(WorldLoadEvent event) {
+        Scaffold.getBlockStore().loadWorld(event.getWorld());
+    }
+
+    @EventHandler
+    public void onJoin(PlayerJoinEvent event) {
+        BlockStore store = Scaffold.getBlockStore();
+        store.user(event.getPlayer().getUniqueId());
+        if (Scaffold.getMainConfig().isGiveGuideOnJoin()) {
+            Scaffold.getApi().items().get("scaffold_guide").ifPresent(item -> {
+                boolean has = false;
+                for (var stack : event.getPlayer().getInventory().getContents()) {
+                    if (stack != null && Scaffold.getApi().items().fromItem(stack).map(found -> found.getKey().getKey().equals("scaffold_guide")).orElse(false)) {
+                        has = true;
+                        break;
+                    }
+                }
+                if (!has) {
+                    event.getPlayer().getInventory().addItem(item.createItem());
+                }
+            });
+        }
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        Scaffold.getBlockStore().saveUser(Scaffold.getBlockStore().user(event.getPlayer().getUniqueId()));
+    }
+}

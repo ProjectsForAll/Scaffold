@@ -1,0 +1,145 @@
+plugins {
+    id 'java'
+    id 'com.gradleup.shadow' version '9.2.2'
+}
+
+apply from: rootDir.toString() + '/dependencies.gradle'
+
+group = properties['group']
+version = properties['version']
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+ext {
+    pluginMain = properties['plugin.main'] == 'default' ?
+            "${project.group}.${project.name.toLowerCase()}.${project.name}" :
+            properties['plugin.main']
+}
+
+sourceSets {
+    nms_v1_8_R3 {
+        java.srcDir 'src/nms_v1_8_R3/java'
+        compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+    }
+    nms_v1_21 {
+        java.srcDir 'src/nms_v1_21/java'
+        compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+    }
+    nms_v26_2 {
+        java.srcDir 'src/nms_v26_2/java'
+        compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+    }
+}
+
+repositories {
+    mavenCentral()
+    mavenLocal()
+    maven {
+        url = 'https://hub.spigotmc.org/nexus/content/repositories/snapshots/'
+        content {
+            includeGroup 'org.bukkit'
+            includeGroup 'org.spigotmc'
+        }
+    }
+    maven { url = 'https://oss.sonatype.org/content/repositories/snapshots' }
+    maven { url = 'https://oss.sonatype.org/content/repositories/central' }
+    maven {
+        name = 'sonatype'
+        url = 'https://oss.sonatype.org/content/groups/public/'
+    }
+    maven {
+        url = uri('https://repo.codemc.org/repository/nms/')
+    }
+    maven {
+        url = uri('https://repo.codemc.org/repository/streamline-essentials/')
+    }
+    maven {
+        url = uri('https://codemc.io/repository/streamline-essentials/')
+    }
+    maven {
+        name = 'placeholderapi'
+        url = 'https://repo.extendedclip.com/releases/'
+    }
+    maven { url = 'https://repo.papermc.io/repository/maven-snapshots/' }
+    maven { url = 'https://repo.papermc.io/repository/maven-public/' }
+}
+
+dependencies {
+    compileOnly(files(FILES))
+    annotationProcessor(ANNO)
+    implementation(IMPL)
+    compileOnly(COMP_ONLY)
+    shadow(SHADOW)
+    compileOnly(OTHER_PLUGINS)
+
+    nms_v1_8_R3CompileOnly(COMP_ONLY)
+    nms_v1_21CompileOnly(COMP_ONLY)
+    nms_v26_2CompileOnly(COMP_ONLY)
+}
+
+tasks.named('compileNms_v1_8_R3Java', JavaCompile) {
+    dependsOn tasks.named('compileJava')
+}
+tasks.named('compileNms_v1_21Java', JavaCompile) {
+    dependsOn tasks.named('compileJava')
+}
+tasks.named('compileNms_v26_2Java', JavaCompile) {
+    dependsOn tasks.named('compileJava')
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release.set(25)
+}
+
+def pluginName = project.name
+def pluginVersion = project.version.toString()
+def pluginMainClass = project.ext.pluginMain
+
+processResources {
+    inputs.property('name', pluginName)
+    inputs.property('version', pluginVersion)
+    inputs.property('main', pluginMainClass)
+
+    filesMatching('**/plugin.yml') {
+        expand(
+                'name': pluginName,
+                'version': pluginVersion,
+                'main': pluginMainClass,
+        )
+    }
+}
+
+shadowJar {
+    archiveClassifier.set('')
+    archiveFileName = "${project.name}-${project.version}.jar"
+    from sourceSets.nms_v1_8_R3.output
+    from sourceSets.nms_v1_21.output
+    from sourceSets.nms_v26_2.output
+    minimize()
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+jar {
+    from sourceSets.nms_v1_8_R3.output
+    from sourceSets.nms_v1_21.output
+    from sourceSets.nms_v26_2.output
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+artifacts {
+    archives shadowJar
+}
+
+tasks.named('assemble') {
+    dependsOn tasks.named('shadowJar')
+}
+
+wrapper {
+    gradleVersion = '8.14.3'
+    distributionType = Wrapper.DistributionType.ALL
+}

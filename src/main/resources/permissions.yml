@@ -1,0 +1,11 @@
+permissions:
+  command: scaffold.command
+  reload: scaffold.command.reload
+  give: scaffold.command.give
+  guide: scaffold.command.guide
+  place-wildcard: scaffold.place.*
+  break-wildcard: scaffold.break.*
+  use-wildcard: scaffold.use.*
+  place-node: scaffold.place.%id%
+  break-node: scaffold.break.%id%
+  use-node: scaffold.use.%id%

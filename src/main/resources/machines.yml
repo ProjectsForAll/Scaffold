@@ -1,0 +1,37 @@
+# Missing keys default to enabled. Per-machine names, lore, and flags.
+machines:
+  energy_regulator:
+    enabled: true
+    name: "#FFFF55Energy Regulator"
+    lore:
+      - "#8f8f8fRequired for energy networks."
+  generator_coal:
+    enabled: true
+  generator_solar:
+    enabled: true
+  capacitor_small:
+    enabled: true
+  electric_furnace:
+    enabled: true
+  cargo_manager:
+    enabled: true
+  cargo_input:
+    enabled: true
+  cargo_output:
+    enabled: true
+  fluid_pipe:
+    enabled: true
+  fluid_tank:
+    enabled: true
+  diesel_generator:
+    enabled: true
+  hydraulic_hammer:
+    enabled: true
+  machine_enhanced_table:
+    enabled: true
+  machine_grindstone:
+    enabled: true
+  machine_smeltery:
+    enabled: true
+  refinery:
+    enabled: true

@@ -1,0 +1,13 @@
+# Additional or overriding recipes. Java defaults still register.
+# Set enabled: false to skip an override entry (it will not remove Java recipes).
+recipes:
+  steel_override:
+    enabled: false
+    type: smeltery
+    result: ingot_steel
+    amount: 1
+    energy: 16
+    time: 40
+    ingredients:
+      - dust_iron
+      - dust_coal

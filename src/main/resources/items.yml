@@ -1,0 +1,34 @@
+# Missing keys default to enabled. Override display names and lore here.
+items:
+  scaffold_guide:
+    enabled: true
+    name: "#38C1FCScaffold Guide"
+    lore:
+      - "#AAAAAARight-click or /scaffold guide"
+  ingot_steel:
+    enabled: true
+    name: "#777777Steel Ingot"
+    lore:
+      - "#8f8f8fCarbon-infused iron."
+  ingot_bronze:
+    enabled: true
+  part_circuit:
+    enabled: true
+  tool_gold_pan:
+    enabled: true
+  item_portable_crafter:
+    enabled: true
+  food_monster_jerky:
+    enabled: true
+  magic_ancient_rune:
+    enabled: true
+  talisman_angel:
+    enabled: true
+  armor_glowing_helmet:
+    enabled: true
+  geo_oil_bucket:
+    enabled: true
+  petro_plastic:
+    enabled: true
+  fluid_oil:
+    enabled: true

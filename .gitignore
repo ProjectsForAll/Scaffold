@@ -1,0 +1,46 @@
+# Build outputs
+/build/
+/deploy/
+out/
+target/
+bin/
+*.class
+
+# Gradle
+.gradle/
+gradle-app.setting
+!gradle-wrapper.jar
+buildSrc/.gradle/
+buildSrc/build/
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Local config / secrets
+.env
+*.local
+
+# Plugin runtime data
+run/
+
+# AI / agent files
+.cursor/
+.claude/
+AGENTS.md
+PROJECT-PLAN.md
+ideas/
+.tmp**/

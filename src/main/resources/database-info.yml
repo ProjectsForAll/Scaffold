@@ -1,0 +1,12 @@
+database:
+  type: SQLITE
+  host: localhost
+  port: 3306
+  username: root
+  password: password
+  database: scaffold
+  table-prefix: scaffold_
+  sqlite-file-name: scaffold.db
+  h2-file-name: scaffold-h2
+  mongo-uri: mongodb://localhost:27017
+  mongo-database: scaffold

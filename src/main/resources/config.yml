@@ -1,0 +1,8 @@
+tick-rate: 10
+energy-range: 6
+cargo-range: 8
+fluid-range: 8
+max-machines-per-chunk: 64
+language: en
+give-guide-on-join: true
+debug: false

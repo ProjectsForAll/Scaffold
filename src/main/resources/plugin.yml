@@ -1,0 +1,52 @@
+name: '${name}'
+version: '${version}'
+main: '${main}'
+description: Paper modding framework for custom items, blocks, machines, and addons.
+website: https://wiki.drak.gg
+authors:
+  - Drak
+api-version: '1.21'
+folia-supported: true
+
+depend:
+  - BukkitOfUtils
+softdepend:
+  - PlaceholderAPI
+
+libraries:
+  - com.h2database:h2:2.3.232
+  - org.mongodb:mongodb-driver-sync:5.2.1
+
+permissions:
+  scaffold.admin:
+    description: All Scaffold administrative permissions.
+    default: op
+    children:
+      scaffold.command: true
+      scaffold.command.reload: true
+      scaffold.command.give: true
+      scaffold.command.guide: true
+      scaffold.place.*: true
+      scaffold.break.*: true
+      scaffold.use.*: true
+  scaffold.command:
+    description: Use /scaffold.
+    default: true
+  scaffold.command.reload:
+    description: Reload Scaffold configuration.
+    default: op
+  scaffold.command.give:
+    description: Give Scaffold items.
+    default: op
+  scaffold.command.guide:
+    description: Open the Scaffold guide.
+    default: true
+  scaffold.place.*:
+    description: Place every Scaffold block.
+    default: true
+  scaffold.break.*:
+    description: Break every Scaffold block.
+    default: true
+  scaffold.use.*:
+    description: Use every Scaffold item and machine.
+    default: true

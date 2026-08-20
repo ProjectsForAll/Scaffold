@@ -1,0 +1,23 @@
+ext {
+    IMPL = [
+    ]
+    SHADOW = [
+    ]
+    ANNO = [
+            'io.papermc.paper:paper-api:26.2.build.+',
+            'gg.drak:BukkitOfUtils:1.19.1',
+    ]
+    COMP_ONLY = [
+            'io.papermc.paper:paper-api:26.2.build.+',
+            'gg.drak:BukkitOfUtils:1.19.1',
+            'com.h2database:h2:2.3.232',
+            'org.mongodb:mongodb-driver-sync:5.2.1',
+            'org.mongodb:bson:5.2.1',
+            'org.mongodb:mongodb-driver-core:5.2.1',
+    ]
+    FILES = [
+    ]
+    OTHER_PLUGINS = [
+            'me.clip:placeholderapi:2.11.6',
+    ]
+}
