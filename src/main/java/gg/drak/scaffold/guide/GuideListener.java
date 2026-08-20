@@ -1,8 +1,10 @@
 package gg.drak.scaffold.guide;
 
+import gg.drak.scaffold.Scaffold;
 import gg.drak.scaffold.listener.AbstractConglomerate;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.InventoryHolder;
 
@@ -11,15 +13,15 @@ import org.bukkit.inventory.InventoryHolder;
  * so their pagination and slot actions still fire.
  */
 public final class GuideListener extends AbstractConglomerate {
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGH)
     public void onClick(InventoryClickEvent event) {
-        InventoryHolder holder = event.getInventory().getHolder();
+        InventoryHolder holder = event.getView().getTopInventory().getHolder();
         if (!(holder instanceof GuideGui gui)) {
             return;
         }
 
         event.setCancelled(true);
-        if (!(event.getWhoClicked() instanceof Player)) {
+        if (!(event.getWhoClicked() instanceof Player player)) {
             return;
         }
 
@@ -32,6 +34,10 @@ public final class GuideListener extends AbstractConglomerate {
         if (bound == null) {
             return;
         }
-        gui.click(bound);
+        Scaffold.getInstance().sync(() -> {
+            if (player.isOnline()) {
+                gui.click(bound);
+            }
+        }, 1L);
     }
 }

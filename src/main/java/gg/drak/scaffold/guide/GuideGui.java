@@ -5,12 +5,12 @@ import gg.drak.scaffold.api.ItemGroup;
 import gg.drak.scaffold.api.ScaffoldItem;
 import gg.drak.scaffold.api.ScaffoldKeys;
 import gg.drak.scaffold.config.MessagesConfig;
-import gg.drak.scaffold.item.ItemFactory;
 import gg.drak.scaffold.recipe.ScaffoldRecipe;
 import host.plas.bou.gui.AbstractInventoryGui;
 import host.plas.bou.gui.GuiConfig;
 import host.plas.bou.gui.GuiItems;
 import host.plas.bou.gui.GuiLayout;
+import host.plas.bou.gui.MenuUtils;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -145,8 +145,8 @@ public final class GuideGui extends AbstractInventoryGui {
         List<ItemGroup> groups = new ArrayList<>(Scaffold.getApi().groups().all());
         for (int i = 0; i < slots.length && i < groups.size(); i++) {
             ItemGroup entry = groups.get(i);
-            contents[slots[i]] = GuiItems.button(entry.getIcon(), entry.getTitle(), "#AAAAAAOpen this category");
-            this.bindSlot(slots[i], "group:" + entry.getKey().getKey());
+            this.putBound(contents, slots[i], GuiItems.button(entry.getIcon(), entry.getTitle(), "#AAAAAAOpen this category"),
+                    "group:" + entry.getKey().getKey());
         }
         this.inventory.setContents(contents);
     }
@@ -167,13 +167,19 @@ public final class GuideGui extends AbstractInventoryGui {
         int start = safePage * perPage;
         for (int i = 0; i < perPage && start + i < items.size(); i++) {
             ScaffoldItem item = items.get(start + i);
-            contents[slots[i]] = ItemFactory.withExtraLore(item.createItem(), messages.guideClickRecipe());
-            this.bindSlot(slots[i], "item:" + item.getKey().getKey());
+            List<String> lore = new ArrayList<>(item.getLore());
+            lore.add("");
+            lore.add(messages.guideClickRecipe());
+            this.putBound(
+                    contents,
+                    slots[i],
+                    GuiItems.button(item.getMaterial(), item.getDisplayName(), lore),
+                    "item:" + item.getKey().getKey()
+            );
         }
 
         int backSlot = this.resolveBackSlot(GuiLayout.SIZE_LARGE);
-        contents[backSlot] = GuiItems.button(Material.ARROW, "#38C1FCBack", "#AAAAAAReturn to categories");
-        this.bindSlot(backSlot, "back");
+        this.putBound(contents, backSlot, GuiItems.button(Material.ARROW, "#38C1FCBack", "#AAAAAAReturn to categories"), "back");
         this.bindPaging(contents, backSlot, safePage);
 
         this.inventory.setContents(contents);
@@ -188,9 +194,18 @@ public final class GuideGui extends AbstractInventoryGui {
 
         if (recipe == null) {
             this.placeType(contents, GuideRecipeTypes.none(), null, messages);
-            ItemStack result = ItemFactory.withExtraLore(this.recipeItem.createItem(), messages.guideNoRecipe());
-            contents[RECIPE_RESULT_SLOT] = result;
-            contents[RECIPE_GRID[4]] = GuiItems.button(Material.BARRIER, "#FF5555No recipe", messages.guideNoRecipe());
+            this.putBound(
+                    contents,
+                    RECIPE_RESULT_SLOT,
+                    GuiItems.button(this.recipeItem.getMaterial(), this.recipeItem.getDisplayName(), messages.guideNoRecipe()),
+                    null
+            );
+            this.putBound(
+                    contents,
+                    RECIPE_GRID[4],
+                    GuiItems.button(Material.BARRIER, "#FF5555No recipe", messages.guideNoRecipe()),
+                    null
+            );
         } else {
             List<String> ingredients = recipe.ingredients();
             for (int i = 0; i < RECIPE_GRID.length; i++) {
@@ -198,37 +213,37 @@ public final class GuideGui extends AbstractInventoryGui {
                     continue;
                 }
                 String token = ingredients.get(i);
-                ItemStack stack = stackFor(token, messages);
-                contents[RECIPE_GRID[i]] = stack;
-                if (Scaffold.getApi().items().get(token).isPresent()) {
-                    this.bindSlot(RECIPE_GRID[i], "recipe:" + ScaffoldKeys.of(token).getKey());
-                }
+                String bound = Scaffold.getApi().items().get(token).isPresent()
+                        ? "recipe:" + ScaffoldKeys.of(token).getKey()
+                        : null;
+                this.putBound(contents, RECIPE_GRID[i], stackFor(token, messages), bound);
             }
             GuideRecipeTypes.TypeInfo type = GuideRecipeTypes.of(recipe.type());
             this.placeType(contents, type, recipe, messages);
-            ItemStack result = this.recipeItem.createItem();
+            ItemStack result = GuiItems.button(
+                    this.recipeItem.getMaterial(),
+                    this.recipeItem.getDisplayName(),
+                    messages.format(
+                            messages.guideRecipePage(),
+                            "page", Integer.toString(safeIndex + 1),
+                            "max", Integer.toString(Math.max(1, recipes.size()))
+                    )
+            );
             result.setAmount(Math.max(1, recipe.resultAmount()));
-            contents[RECIPE_RESULT_SLOT] = ItemFactory.withExtraLore(result, messages.format(
-                    messages.guideRecipePage(),
-                    "page", Integer.toString(safeIndex + 1),
-                    "max", Integer.toString(Math.max(1, recipes.size()))
-            ));
+            this.putBound(contents, RECIPE_RESULT_SLOT, result, null);
         }
 
         int backSlot = this.resolveBackSlot(GuiLayout.SIZE_LARGE);
-        contents[backSlot] = GuiItems.button(Material.ARROW, "#38C1FCBack", "#AAAAAAReturn to the previous page");
-        this.bindSlot(backSlot, "back");
+        this.putBound(contents, backSlot, GuiItems.button(Material.ARROW, "#38C1FCBack", "#AAAAAAReturn to the previous page"), "back");
 
         if (recipes.size() > 1) {
             int prevSlot = GuiLayout.pagePrevSlot(backSlot);
             int nextSlot = GuiLayout.pageNextSlot(backSlot);
             if (safeIndex > 0) {
-                contents[prevSlot] = GuiItems.pagePreviousButton(safeIndex);
-                this.bindSlot(prevSlot, "rec:" + (safeIndex - 1));
+                this.putBound(contents, prevSlot, GuiItems.pagePreviousButton(safeIndex), "rec:" + (safeIndex - 1));
             }
             if (safeIndex + 1 < recipes.size()) {
-                contents[nextSlot] = GuiItems.pageNextButton(safeIndex + 2);
-                this.bindSlot(nextSlot, "rec:" + (safeIndex + 1));
+                this.putBound(contents, nextSlot, GuiItems.pageNextButton(safeIndex + 2), "rec:" + (safeIndex + 1));
             }
         }
 
@@ -249,9 +264,17 @@ public final class GuideGui extends AbstractInventoryGui {
             lore.add("");
             lore.add(messages.guideClickMachine());
         }
-        contents[RECIPE_TYPE_SLOT] = GuiItems.button(type.icon(), type.title(), lore.toArray(String[]::new));
-        if (type.machineId() != null && Scaffold.getApi().items().get(type.machineId()).isPresent()) {
-            this.bindSlot(RECIPE_TYPE_SLOT, "recipe:" + type.machineId());
+        String bound = type.machineId() != null && Scaffold.getApi().items().get(type.machineId()).isPresent()
+                ? "recipe:" + type.machineId()
+                : null;
+        this.putBound(contents, RECIPE_TYPE_SLOT, GuiItems.button(type.icon(), type.title(), lore.toArray(String[]::new)), bound);
+    }
+
+    private void putBound(ItemStack[] contents, int slot, ItemStack stack, String bound) {
+        MenuUtils.injectButton(stack);
+        contents[slot] = stack;
+        if (bound != null) {
+            this.bindSlot(slot, bound);
         }
     }
 
@@ -262,24 +285,25 @@ public final class GuideGui extends AbstractInventoryGui {
         int prevSlot = GuiLayout.pagePrevSlot(backSlot);
         int nextSlot = GuiLayout.pageNextSlot(backSlot);
         if (safePage > 0) {
-            contents[prevSlot] = GuiItems.pagePreviousButton(safePage);
-            this.bindSlot(prevSlot, "prev");
+            this.putBound(contents, prevSlot, GuiItems.pagePreviousButton(safePage), "prev");
         }
         if (safePage + 1 < this.maxPage) {
-            contents[nextSlot] = GuiItems.pageNextButton(safePage + 2);
-            this.bindSlot(nextSlot, "next");
+            this.putBound(contents, nextSlot, GuiItems.pageNextButton(safePage + 2), "next");
         }
     }
 
     private static ItemStack stackFor(String token, MessagesConfig messages) {
         Optional<ScaffoldItem> custom = Scaffold.getApi().items().get(token);
         if (custom.isPresent()) {
-            return ItemFactory.withExtraLore(custom.get().createItem(), messages.guideClickIngredient());
+            ScaffoldItem item = custom.get();
+            List<String> lore = new ArrayList<>(item.getLore());
+            lore.add("");
+            lore.add(messages.guideClickIngredient());
+            return GuiItems.button(item.getMaterial(), item.getDisplayName(), lore);
         }
         Material material = materialOf(token);
         if (material != null) {
-            ItemStack vanilla = new ItemStack(material);
-            return ItemFactory.withExtraLore(vanilla, messages.guideVanilla());
+            return GuiItems.button(material, "#FFFFFF" + material.name(), messages.guideVanilla());
         }
         return GuiItems.button(Material.BARRIER, "#FF5555Unknown", "#AAAAAA" + token);
     }
