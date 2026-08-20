@@ -1,6 +1,9 @@
 package gg.drak.scaffold.item;
 
 import host.plas.bou.utils.ColorUtils;
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.Consumable;
+import io.papermc.paper.datacomponent.item.consumable.ItemUseAnimation;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Material;
@@ -45,6 +48,32 @@ public final class ItemFactory {
             meta.lore(lore);
         });
         return clone;
+    }
+
+    /**
+     * Makes a book-like item send a right-click packet. Vanilla books have no use action,
+     * so {@code RIGHT_CLICK_AIR} never fires without a data component.
+     */
+    public static void markClickable(ItemStack stack) {
+        if (stack == null || stack.getType().isAir()) {
+            return;
+        }
+        stack.setData(
+                DataComponentTypes.CONSUMABLE,
+                Consumable.consumable()
+                        .consumeSeconds(120f)
+                        .animation(ItemUseAnimation.NONE)
+                        .hasConsumeParticles(false)
+                        .build()
+        );
+    }
+
+    public static boolean ensureClickable(ItemStack stack) {
+        if (stack == null || stack.getType().isAir() || stack.hasData(DataComponentTypes.CONSUMABLE)) {
+            return false;
+        }
+        markClickable(stack);
+        return true;
     }
 
     private static void apply(ItemMeta meta, String name, List<String> lore) {

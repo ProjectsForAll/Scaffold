@@ -104,6 +104,9 @@ public final class SimpleScaffoldItem implements ScaffoldItem {
     public ItemStack createItem() {
         ItemStack stack = ItemFactory.make(this.material, this.displayName, this.lore);
         ScaffoldKeys.writeId(stack, this.key.getKey());
+        if (this.key.getKey().equals("scaffold_guide")) {
+            ItemFactory.markClickable(stack);
+        }
         return stack;
     }
 }

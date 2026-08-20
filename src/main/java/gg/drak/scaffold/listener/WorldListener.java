@@ -32,20 +32,23 @@ public final class WorldListener extends AbstractConglomerate {
     public void onJoin(PlayerJoinEvent event) {
         BlockStore store = Scaffold.getBlockStore();
         store.user(event.getPlayer().getUniqueId());
-        if (Scaffold.getMainConfig().isGiveGuideOnJoin()) {
-            Scaffold.getApi().items().get("scaffold_guide").ifPresent(item -> {
-                boolean has = false;
-                for (var stack : event.getPlayer().getInventory().getContents()) {
-                    if (stack != null && Scaffold.getApi().items().fromItem(stack).map(found -> found.getKey().getKey().equals("scaffold_guide")).orElse(false)) {
-                        has = true;
-                        break;
-                    }
+        Scaffold.getApi().items().get("scaffold_guide").ifPresent(item -> {
+            var inventory = event.getPlayer().getInventory();
+            boolean has = false;
+            for (int slot = 0; slot < inventory.getSize(); slot++) {
+                var stack = inventory.getItem(slot);
+                if (stack == null || !Scaffold.getApi().items().fromItem(stack).map(found -> found.getKey().getKey().equals("scaffold_guide")).orElse(false)) {
+                    continue;
                 }
-                if (!has) {
-                    event.getPlayer().getInventory().addItem(item.createItem());
-                }
-            });
-        }
+                var replacement = item.createItem();
+                replacement.setAmount(stack.getAmount());
+                inventory.setItem(slot, replacement);
+                has = true;
+            }
+            if (!has && Scaffold.getMainConfig().isGiveGuideOnJoin()) {
+                inventory.addItem(item.createItem());
+            }
+        });
     }
 
     @EventHandler

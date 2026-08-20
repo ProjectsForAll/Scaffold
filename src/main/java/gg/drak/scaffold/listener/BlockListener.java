@@ -3,6 +3,7 @@ package gg.drak.scaffold.listener;
 import gg.drak.scaffold.Scaffold;
 import gg.drak.scaffold.api.ScaffoldItem;
 import gg.drak.scaffold.config.PermissionsConfig;
+import gg.drak.scaffold.item.ItemFactory;
 import gg.drak.scaffold.machine.MachineDefinition;
 import gg.drak.scaffold.machine.MachineGui;
 import gg.drak.scaffold.machine.MachineInventories;
@@ -20,6 +21,7 @@ import org.bukkit.event.block.BlockExplodeEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerItemConsumeEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 
@@ -85,37 +87,67 @@ public final class BlockListener extends AbstractConglomerate {
         this.stripCustom(event.blockList().iterator());
     }
 
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.HIGH)
     public void onUse(PlayerInteractEvent event) {
-        if (event.getHand() != EquipmentSlot.HAND) {
+        EquipmentSlot hand = event.getHand();
+        if (hand != EquipmentSlot.HAND && hand != EquipmentSlot.OFF_HAND) {
             return;
         }
-        if (event.getAction() == Action.RIGHT_CLICK_BLOCK && event.getClickedBlock() != null && !event.getPlayer().isSneaking()) {
-            if (this.openMachine(event.getPlayer(), event.getClickedBlock())) {
-                event.setCancelled(true);
-                event.setUseInteractedBlock(Event.Result.DENY);
-                event.setUseItemInHand(Event.Result.DENY);
-                return;
-            }
-        }
-        if (event.getAction() != Action.RIGHT_CLICK_BLOCK && event.getAction() != Action.RIGHT_CLICK_AIR) {
-            return;
-        }
-        ItemStack stack = event.getItem();
-        ScaffoldItem item = Scaffold.getApi().items().fromItem(stack).orElse(null);
-        if (item == null) {
+        Action action = event.getAction();
+        if (action != Action.RIGHT_CLICK_BLOCK && action != Action.RIGHT_CLICK_AIR) {
             return;
         }
         Player player = event.getPlayer();
+        ItemStack stack = event.getItem();
+        if (stack == null || stack.getType().isAir()) {
+            stack = hand == EquipmentSlot.OFF_HAND
+                    ? player.getInventory().getItemInOffHand()
+                    : player.getInventory().getItemInMainHand();
+        }
+        ScaffoldItem item = Scaffold.getApi().items().fromItem(stack).orElse(null);
+        if (this.isGuide(item)) {
+            if (hand == EquipmentSlot.OFF_HAND && this.isGuide(Scaffold.getApi().items().fromItem(player.getInventory().getItemInMainHand()).orElse(null))) {
+                return;
+            }
+            if (ItemFactory.ensureClickable(stack)) {
+                if (hand == EquipmentSlot.OFF_HAND) {
+                    player.getInventory().setItemInOffHand(stack);
+                } else {
+                    player.getInventory().setItemInMainHand(stack);
+                }
+            }
+            this.denyInteract(event);
+            if (!this.mayUseGuide(player)) {
+                player.sendMessage(Scaffold.color(Scaffold.getMessagesConfig().noPermission()));
+                return;
+            }
+            Scaffold.getInstance().sync(() -> {
+                if (player.isOnline()) {
+                    new gg.drak.scaffold.guide.GuideGui(player).open();
+                }
+            }, 1L);
+            return;
+        }
+        if (action == Action.RIGHT_CLICK_BLOCK && event.getClickedBlock() != null && !player.isSneaking()) {
+            if (this.openMachine(player, event.getClickedBlock())) {
+                this.denyInteract(event);
+                return;
+            }
+        }
+        if (item == null) {
+            return;
+        }
         PermissionsConfig permissions = Scaffold.getPermissionsConfig();
         if (!this.may(player, permissions.useWildcard(), permissions.useNode(item.getKey().getKey()))) {
             event.setCancelled(true);
             player.sendMessage(Scaffold.color(Scaffold.getMessagesConfig().noPermission()));
-            return;
         }
-        if (item.getKey().getKey().equals("scaffold_guide")) {
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onConsume(PlayerItemConsumeEvent event) {
+        if (this.isGuide(Scaffold.getApi().items().fromItem(event.getItem()).orElse(null))) {
             event.setCancelled(true);
-            new gg.drak.scaffold.guide.GuideGui(player).open();
         }
     }
 
@@ -149,6 +181,22 @@ public final class BlockListener extends AbstractConglomerate {
             new MachineGui(player, location, definition, item).open();
         }, 1L);
         return true;
+    }
+
+    private void denyInteract(PlayerInteractEvent event) {
+        event.setCancelled(true);
+        event.setUseInteractedBlock(Event.Result.DENY);
+        event.setUseItemInHand(Event.Result.DENY);
+    }
+
+    private boolean isGuide(ScaffoldItem item) {
+        return item != null && item.getKey().getKey().equals("scaffold_guide");
+    }
+
+    private boolean mayUseGuide(Player player) {
+        PermissionsConfig permissions = Scaffold.getPermissionsConfig();
+        return this.may(player, permissions.useWildcard(), permissions.useNode("scaffold_guide"))
+                || player.hasPermission(permissions.guide());
     }
 
     private void stripCustom(Iterator<Block> iterator) {
