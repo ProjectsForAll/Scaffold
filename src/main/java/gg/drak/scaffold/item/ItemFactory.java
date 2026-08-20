@@ -32,6 +32,21 @@ public final class ItemFactory {
         return LEGACY.deserialize(ColorUtils.colorizeHard(text));
     }
 
+    public static ItemStack withExtraLore(ItemStack stack, String... extraLines) {
+        ItemStack clone = stack.clone();
+        clone.editMeta(meta -> {
+            List<Component> lore = meta.lore() == null ? new ArrayList<>() : new ArrayList<>(meta.lore());
+            if (!lore.isEmpty()) {
+                lore.add(Component.empty());
+            }
+            for (String line : extraLines) {
+                lore.add(component(line));
+            }
+            meta.lore(lore);
+        });
+        return clone;
+    }
+
     private static void apply(ItemMeta meta, String name, List<String> lore) {
         meta.displayName(component(name));
         if (lore == null || lore.isEmpty()) {

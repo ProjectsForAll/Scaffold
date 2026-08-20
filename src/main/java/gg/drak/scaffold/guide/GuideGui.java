@@ -3,6 +3,10 @@ package gg.drak.scaffold.guide;
 import gg.drak.scaffold.Scaffold;
 import gg.drak.scaffold.api.ItemGroup;
 import gg.drak.scaffold.api.ScaffoldItem;
+import gg.drak.scaffold.api.ScaffoldKeys;
+import gg.drak.scaffold.config.MessagesConfig;
+import gg.drak.scaffold.item.ItemFactory;
+import gg.drak.scaffold.recipe.ScaffoldRecipe;
 import host.plas.bou.gui.AbstractInventoryGui;
 import host.plas.bou.gui.GuiConfig;
 import host.plas.bou.gui.GuiItems;
@@ -13,20 +17,44 @@ import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
 
 /**
- * In-game guide: groups on the first page, items when a group is opened.
+ * Slimefun / Pylon style guide: categories, items, then a recipe page
+ * (3x3 inputs, workstation, result). Ingredients and the workstation are clickable.
  */
 public final class GuideGui extends AbstractInventoryGui {
+    private static final int[] RECIPE_GRID = {10, 11, 12, 19, 20, 21, 28, 29, 30};
+    private static final int RECIPE_TYPE_SLOT = 23;
+    private static final int RECIPE_RESULT_SLOT = 25;
+
     private final ItemGroup group;
+    private final int page;
+    private final ScaffoldItem recipeItem;
+    private final int recipeIndex;
+    private final List<RecipeCursor> trail;
+    private int maxPage = 1;
 
     public GuideGui(Player player) {
-        this(player, null);
+        this(player, null, 0, null, 0, List.of());
     }
 
     public GuideGui(Player player, ItemGroup group) {
+        this(player, group, 0, null, 0, List.of());
+    }
+
+    public GuideGui(Player player, ItemGroup group, int page) {
+        this(player, group, page, null, 0, List.of());
+    }
+
+    public GuideGui(Player player, ItemGroup group, int page, ScaffoldItem recipeItem, int recipeIndex, List<RecipeCursor> trail) {
         super(GuiConfig.builder(player).cornerColorFromTitle(Scaffold.getMessagesConfig().guideTitle()).build());
         this.group = group;
+        this.page = Math.max(0, page);
+        this.recipeItem = recipeItem;
+        this.recipeIndex = Math.max(0, recipeIndex);
+        this.trail = List.copyOf(trail);
         this.populate();
     }
 
@@ -35,32 +63,243 @@ public final class GuideGui extends AbstractInventoryGui {
         this.player.openInventory(this.inventory);
     }
 
+    public void click(String bound) {
+        if (bound.equals("back")) {
+            this.goBack();
+            return;
+        }
+        if (bound.equals("prev")) {
+            new GuideGui(this.player, this.group, this.page - 1, null, 0, List.of()).open();
+            return;
+        }
+        if (bound.equals("next")) {
+            new GuideGui(this.player, this.group, this.page + 1, null, 0, List.of()).open();
+            return;
+        }
+        if (bound.startsWith("group:")) {
+            Scaffold.getApi().groups().get(ScaffoldKeys.of(bound.substring("group:".length())))
+                    .ifPresent(next -> new GuideGui(this.player, next).open());
+            return;
+        }
+        if (bound.startsWith("item:")) {
+            this.openRecipe(bound.substring("item:".length()), 0, false);
+            return;
+        }
+        if (bound.startsWith("recipe:")) {
+            this.openRecipe(bound.substring("recipe:".length()), 0, true);
+            return;
+        }
+        if (bound.startsWith("rec:")) {
+            int index = parseInt(bound.substring("rec:".length()), this.recipeIndex);
+            new GuideGui(this.player, this.group, this.page, this.recipeItem, index, this.trail).open();
+        }
+    }
+
+    private void goBack() {
+        if (this.recipeItem != null && !this.trail.isEmpty()) {
+            RecipeCursor previous = this.trail.get(this.trail.size() - 1);
+            List<RecipeCursor> nextTrail = new ArrayList<>(this.trail.subList(0, this.trail.size() - 1));
+            Scaffold.getApi().items().get(previous.itemId()).ifPresentOrElse(
+                    item -> new GuideGui(this.player, this.group, this.page, item, previous.recipeIndex(), nextTrail).open(),
+                    () -> new GuideGui(this.player, this.group, this.page).open()
+            );
+            return;
+        }
+        if (this.recipeItem != null && this.group != null) {
+            new GuideGui(this.player, this.group, this.page).open();
+            return;
+        }
+        new GuideGui(this.player).open();
+    }
+
+    private void openRecipe(String id, int index, boolean pushTrail) {
+        Optional<ScaffoldItem> found = Scaffold.getApi().items().get(id);
+        if (found.isEmpty()) {
+            return;
+        }
+        List<RecipeCursor> nextTrail = new ArrayList<>(this.trail);
+        if (pushTrail && this.recipeItem != null) {
+            nextTrail.add(new RecipeCursor(this.recipeItem.getKey().getKey(), this.recipeIndex));
+        }
+        ItemGroup nextGroup = this.group;
+        if (nextGroup == null) {
+            nextGroup = Scaffold.getApi().groups().get(found.get().getGroup()).orElse(null);
+        }
+        new GuideGui(this.player, nextGroup, this.page, found.get(), index, nextTrail).open();
+    }
+
     private void populate() {
-        String title = this.group == null ? Scaffold.getMessagesConfig().guideTitle() : this.group.getTitle();
-        ItemStack[] contents = this.beginShell(GuiLayout.SIZE_LARGE, title);
-        int[] slots = GuiLayout.listContentSlots(GuiLayout.SIZE_LARGE);
-        if (this.group == null) {
-            List<ItemGroup> groups = new ArrayList<>(Scaffold.getApi().groups().all());
-            for (int i = 0; i < slots.length && i < groups.size(); i++) {
-                ItemGroup entry = groups.get(i);
-                contents[slots[i]] = GuiItems.button(entry.getIcon(), entry.getTitle(), "#AAAAAAOpen this category");
-                this.bindSlot(slots[i], "group:" + entry.getKey().getKey());
-            }
+        MessagesConfig messages = Scaffold.getMessagesConfig();
+        if (this.recipeItem != null) {
+            this.populateRecipe(messages);
+        } else if (this.group != null) {
+            this.populateGroup(messages);
         } else {
-            List<ScaffoldItem> items = new ArrayList<>();
-            for (ScaffoldItem item : Scaffold.getApi().items().all()) {
-                if (this.group.getKey().equals(item.getGroup())) {
-                    items.add(item);
-                }
-            }
-            for (int i = 0; i < slots.length && i < items.size(); i++) {
-                ScaffoldItem item = items.get(i);
-                contents[slots[i]] = item.createItem();
-                this.bindSlot(slots[i], "item:" + item.getKey().getKey());
-            }
-            contents[GuiLayout.SIZE_LARGE - 5] = GuiItems.button(Material.ARROW, "#38C1FCBack");
-            this.bindSlot(GuiLayout.SIZE_LARGE - 5, "back");
+            this.populateHome(messages);
+        }
+    }
+
+    private void populateHome(MessagesConfig messages) {
+        ItemStack[] contents = this.beginShell(GuiLayout.SIZE_LARGE, messages.guideTitle());
+        int[] slots = GuiLayout.listContentSlots(GuiLayout.SIZE_LARGE);
+        List<ItemGroup> groups = new ArrayList<>(Scaffold.getApi().groups().all());
+        for (int i = 0; i < slots.length && i < groups.size(); i++) {
+            ItemGroup entry = groups.get(i);
+            contents[slots[i]] = GuiItems.button(entry.getIcon(), entry.getTitle(), "#AAAAAAOpen this category");
+            this.bindSlot(slots[i], "group:" + entry.getKey().getKey());
         }
         this.inventory.setContents(contents);
+    }
+
+    private void populateGroup(MessagesConfig messages) {
+        String title = this.group.getTitle();
+        ItemStack[] contents = this.beginShell(GuiLayout.SIZE_LARGE, title);
+        int[] slots = GuiLayout.listContentSlots(GuiLayout.SIZE_LARGE);
+        List<ScaffoldItem> items = new ArrayList<>();
+        for (ScaffoldItem item : Scaffold.getApi().items().all()) {
+            if (this.group.getKey().equals(item.getGroup())) {
+                items.add(item);
+            }
+        }
+        int perPage = slots.length;
+        this.maxPage = Math.max(1, (int) Math.ceil(items.size() / (double) perPage));
+        int safePage = Math.min(this.page, this.maxPage - 1);
+        int start = safePage * perPage;
+        for (int i = 0; i < perPage && start + i < items.size(); i++) {
+            ScaffoldItem item = items.get(start + i);
+            contents[slots[i]] = ItemFactory.withExtraLore(item.createItem(), messages.guideClickRecipe());
+            this.bindSlot(slots[i], "item:" + item.getKey().getKey());
+        }
+
+        int backSlot = this.resolveBackSlot(GuiLayout.SIZE_LARGE);
+        contents[backSlot] = GuiItems.button(Material.ARROW, "#38C1FCBack", "#AAAAAAReturn to categories");
+        this.bindSlot(backSlot, "back");
+        this.bindPaging(contents, backSlot, safePage);
+
+        this.inventory.setContents(contents);
+    }
+
+    private void populateRecipe(MessagesConfig messages) {
+        String title = this.recipeItem.getDisplayName();
+        ItemStack[] contents = this.beginShell(GuiLayout.SIZE_LARGE, title);
+        List<ScaffoldRecipe> recipes = Scaffold.getApi().recipes().byResult(this.recipeItem.getKey());
+        int safeIndex = recipes.isEmpty() ? 0 : Math.min(this.recipeIndex, recipes.size() - 1);
+        ScaffoldRecipe recipe = recipes.isEmpty() ? null : recipes.get(safeIndex);
+
+        if (recipe == null) {
+            this.placeType(contents, GuideRecipeTypes.none(), null, messages);
+            ItemStack result = ItemFactory.withExtraLore(this.recipeItem.createItem(), messages.guideNoRecipe());
+            contents[RECIPE_RESULT_SLOT] = result;
+            contents[RECIPE_GRID[4]] = GuiItems.button(Material.BARRIER, "#FF5555No recipe", messages.guideNoRecipe());
+        } else {
+            List<String> ingredients = recipe.ingredients();
+            for (int i = 0; i < RECIPE_GRID.length; i++) {
+                if (i >= ingredients.size()) {
+                    continue;
+                }
+                String token = ingredients.get(i);
+                ItemStack stack = stackFor(token, messages);
+                contents[RECIPE_GRID[i]] = stack;
+                if (Scaffold.getApi().items().get(token).isPresent()) {
+                    this.bindSlot(RECIPE_GRID[i], "recipe:" + ScaffoldKeys.of(token).getKey());
+                }
+            }
+            GuideRecipeTypes.TypeInfo type = GuideRecipeTypes.of(recipe.type());
+            this.placeType(contents, type, recipe, messages);
+            ItemStack result = this.recipeItem.createItem();
+            result.setAmount(Math.max(1, recipe.resultAmount()));
+            contents[RECIPE_RESULT_SLOT] = ItemFactory.withExtraLore(result, messages.format(
+                    messages.guideRecipePage(),
+                    "page", Integer.toString(safeIndex + 1),
+                    "max", Integer.toString(Math.max(1, recipes.size()))
+            ));
+        }
+
+        int backSlot = this.resolveBackSlot(GuiLayout.SIZE_LARGE);
+        contents[backSlot] = GuiItems.button(Material.ARROW, "#38C1FCBack", "#AAAAAAReturn to the previous page");
+        this.bindSlot(backSlot, "back");
+
+        if (recipes.size() > 1) {
+            int prevSlot = GuiLayout.pagePrevSlot(backSlot);
+            int nextSlot = GuiLayout.pageNextSlot(backSlot);
+            if (safeIndex > 0) {
+                contents[prevSlot] = GuiItems.pagePreviousButton(safeIndex);
+                this.bindSlot(prevSlot, "rec:" + (safeIndex - 1));
+            }
+            if (safeIndex + 1 < recipes.size()) {
+                contents[nextSlot] = GuiItems.pageNextButton(safeIndex + 2);
+                this.bindSlot(nextSlot, "rec:" + (safeIndex + 1));
+            }
+        }
+
+        this.inventory.setContents(contents);
+    }
+
+    private void placeType(ItemStack[] contents, GuideRecipeTypes.TypeInfo type, ScaffoldRecipe recipe, MessagesConfig messages) {
+        List<String> lore = new ArrayList<>();
+        lore.add(messages.guideRecipeType());
+        lore.add("#AAAAAA" + type.description());
+        if (recipe != null && recipe.energyCost() > 0) {
+            lore.add(messages.format(messages.guideEnergy(), "amount", Integer.toString(recipe.energyCost())));
+        }
+        if (recipe != null && recipe.time() > 0) {
+            lore.add(messages.format(messages.guideTime(), "ticks", Integer.toString(recipe.time())));
+        }
+        if (type.machineId() != null && Scaffold.getApi().items().get(type.machineId()).isPresent()) {
+            lore.add("");
+            lore.add(messages.guideClickMachine());
+        }
+        contents[RECIPE_TYPE_SLOT] = GuiItems.button(type.icon(), type.title(), lore.toArray(String[]::new));
+        if (type.machineId() != null && Scaffold.getApi().items().get(type.machineId()).isPresent()) {
+            this.bindSlot(RECIPE_TYPE_SLOT, "recipe:" + type.machineId());
+        }
+    }
+
+    private void bindPaging(ItemStack[] contents, int backSlot, int safePage) {
+        if (this.maxPage <= 1) {
+            return;
+        }
+        int prevSlot = GuiLayout.pagePrevSlot(backSlot);
+        int nextSlot = GuiLayout.pageNextSlot(backSlot);
+        if (safePage > 0) {
+            contents[prevSlot] = GuiItems.pagePreviousButton(safePage);
+            this.bindSlot(prevSlot, "prev");
+        }
+        if (safePage + 1 < this.maxPage) {
+            contents[nextSlot] = GuiItems.pageNextButton(safePage + 2);
+            this.bindSlot(nextSlot, "next");
+        }
+    }
+
+    private static ItemStack stackFor(String token, MessagesConfig messages) {
+        Optional<ScaffoldItem> custom = Scaffold.getApi().items().get(token);
+        if (custom.isPresent()) {
+            return ItemFactory.withExtraLore(custom.get().createItem(), messages.guideClickIngredient());
+        }
+        Material material = materialOf(token);
+        if (material != null) {
+            ItemStack vanilla = new ItemStack(material);
+            return ItemFactory.withExtraLore(vanilla, messages.guideVanilla());
+        }
+        return GuiItems.button(Material.BARRIER, "#FF5555Unknown", "#AAAAAA" + token);
+    }
+
+    private static Material materialOf(String token) {
+        try {
+            return Material.valueOf(token.toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException ignored) {
+            return null;
+        }
+    }
+
+    private static int parseInt(String raw, int fallback) {
+        try {
+            return Integer.parseInt(raw);
+        } catch (NumberFormatException ignored) {
+            return fallback;
+        }
+    }
+
+    public record RecipeCursor(String itemId, int recipeIndex) {
     }
 }

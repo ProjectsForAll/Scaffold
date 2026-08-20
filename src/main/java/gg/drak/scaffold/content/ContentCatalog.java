@@ -89,6 +89,7 @@ public final class ContentCatalog {
         cargoMachines();
         gpsAndGeo();
         pylonStyle();
+        remainingRecipes();
         RecipeYamlLoader.load(api);
     }
 
@@ -338,6 +339,100 @@ public final class ContentCatalog {
         recipe("diesel_gen", "shaped", "diesel_generator", "BLAST_FURNACE", "part_motor", "fluid_diesel");
         recipe("refinery", "shaped", "refinery", "BREWING_STAND", "part_advanced_circuit", "ingot_steel");
         recipe("hydraulic_hammer", "shaped", "hydraulic_hammer", "ANVIL", "PISTON", "part_motor");
+    }
+
+    private static void remainingRecipes() {
+        recipe("copper_dust", "grindstone", "dust_copper", "COPPER_INGOT");
+        recipe("silicon", "smeltery", "ingot_silicon", "QUARTZ", "dust_coal");
+        recipe("aluminum", "smeltery", "ingot_aluminum", "dust_iron", "ingot_silicon");
+        recipe("magnesium", "smeltery", "ingot_magnesium", "dust_iron", "GUNPOWDER");
+        recipe("lead", "smeltery", "ingot_lead", "dust_iron", "COAL");
+        recipe("silver", "smeltery", "ingot_silver", "dust_gold", "ingot_tin");
+        recipe("tin", "smeltery", "ingot_tin", "IRON_INGOT", "ingot_zinc");
+        recipe("zinc", "grindstone", "ingot_zinc", "IRON_INGOT");
+        recipe("nickel", "smeltery", "ingot_nickel", "dust_iron", "ingot_tin");
+        recipe("damascus_steel", "smeltery", "alloy_damascus", "ingot_steel", "IRON_INGOT");
+        recipe("hardened", "smeltery", "alloy_hardened_metal", "ingot_steel", "OBSIDIAN");
+        recipe("reinforced", "smeltery", "alloy_reinforced_alloy", "alloy_hardened_metal", "DIAMOND");
+        recipe("sapphire", "smeltery", "gem_synthetic_sapphire", "LAPIS_LAZULI", "GLASS");
+        recipe("emerald_syn", "smeltery", "gem_synthetic_emerald", "EMERALD", "GLASS");
+        recipe("steel_plate", "compress", "part_steel_plate", "ingot_steel", "ingot_steel");
+        recipe("copper_wire", "shaped", "part_copper_wire", "COPPER_INGOT");
+        recipe("advanced_circuit", "shaped", "part_advanced_circuit", "part_circuit", "REDSTONE", "DIAMOND");
+        recipe("heating_coil", "shaped", "part_heating_coil", "BLAZE_ROD", "part_copper_wire");
+        recipe("cooling_unit", "shaped", "part_cooling_unit", "ICE", "part_motor", "WATER_BUCKET");
+        recipe("magnet", "shaped", "part_magnet", "ingot_steel", "REDSTONE", "part_copper_wire");
+        recipe("solar_cell", "shaped", "part_solar_cell", "GLASS", "LAPIS_LAZULI", "ingot_silicon");
+        recipe("grappling_hook", "shaped", "tool_grappling_hook", "LEAD", "ingot_steel", "STRING");
+        recipe("explosive_pick", "shaped", "tool_explosive_pick", "GOLDEN_PICKAXE", "TNT", "part_circuit");
+        recipe("lumber_axe", "shaped", "tool_lumber_axe", "IRON_AXE", "ingot_steel", "part_circuit");
+        recipe("grand_sword", "shaped", "weapon_grand_sword", "DIAMOND_SWORD", "ingot_steel", "part_circuit");
+        recipe("seismic_axe", "shaped", "weapon_seismic_axe", "DIAMOND_AXE", "TNT", "part_circuit");
+        recipe("soulbound_sword", "altar", "weapon_soulbound_sword", "NETHERITE_SWORD", "magic_ancient_rune", "ENDER_PEARL");
+        recipe("explosive_bow", "shaped", "weapon_explosive_bow", "BOW", "TNT", "part_circuit");
+        recipe("portable_dustbin", "shaped", "item_portable_dustbin", "CAULDRON", "LAVA_BUCKET");
+        recipe("tape_measure", "shaped", "item_tape_measure", "STRING", "ingot_steel");
+        recipe("large_backpack", "shaped", "item_large_backpack", "item_small_backpack", "CHEST", "SHULKER_BOX");
+        recipe("ender_backpack", "altar", "item_ender_backpack", "item_large_backpack", "ENDER_CHEST", "ENDER_EYE");
+        recipe("wind_staff", "altar", "item_wind_staff", "STICK", "FEATHER", "magic_ancient_rune");
+        recipe("storm_staff", "altar", "item_storm_staff", "BLAZE_ROD", "GLOWSTONE_DUST", "magic_inferno_rune");
+        recipe("fortified_steak", "food", "food_fortified_steak", "COOKED_BEEF", "ingot_steel");
+        recipe("magic_sugar", "altar", "food_magic_sugar", "SUGAR", "REDSTONE", "GLOWSTONE_DUST");
+        recipe("apple_juice", "mix", "food_apple_juice", "APPLE", "SUGAR", "GLASS_BOTTLE");
+        recipe("energy_drink", "mix", "food_energy_drink", "SUGAR", "REDSTONE", "GLASS_BOTTLE");
+        recipe("ender_rune", "altar", "magic_ender_rune", "ENDER_PEARL", "magic_ancient_rune");
+        recipe("inferno_rune", "altar", "magic_inferno_rune", "BLAZE_POWDER", "magic_ancient_rune");
+        recipe("talisman_anvil", "altar", "talisman_anvil", "ANVIL", "magic_ancient_rune", "IRON_INGOT");
+        recipe("talisman_hunter", "altar", "talisman_hunter", "BOW", "magic_ancient_rune", "BONE");
+        recipe("talisman_caveman", "altar", "talisman_caveman", "STONE_PICKAXE", "magic_ancient_rune");
+        recipe("talisman_angel", "altar", "talisman_angel", "FEATHER", "magic_ancient_rune");
+        recipe("talisman_fire", "altar", "talisman_fire", "BLAZE_POWDER", "magic_ancient_rune");
+        recipe("hazmat_chest", "shaped", "armor_hazmat_chest", "LEATHER_CHESTPLATE", "YELLOW_WOOL", "GLASS");
+        recipe("hazmat_leggings", "shaped", "armor_hazmat_leggings", "LEATHER_LEGGINGS", "YELLOW_WOOL", "GLASS");
+        recipe("hazmat_boots", "shaped", "armor_hazmat_boots", "LEATHER_BOOTS", "YELLOW_WOOL", "GLASS");
+        recipe("elytra_cap", "shaped", "armor_elytra_cap", "ELYTRA", "alloy_reinforced_alloy", "part_circuit");
+        recipe("ore_crusher", "shaped", "machine_ore_crusher", "DISPENSER", "ingot_steel", "PISTON");
+        recipe("compressor", "shaped", "machine_compressor", "PISTON", "ingot_steel", "OBSIDIAN");
+        recipe("makeshift_smelter", "shaped", "machine_makeshift_smelter", "BLAST_FURNACE", "COBBLESTONE");
+        recipe("magic_altar", "shaped", "machine_magic_altar", "ENCHANTING_TABLE", "OBSIDIAN", "ENDER_EYE");
+        recipe("mixing_pot", "shaped", "machine_mixing_pot", "CAULDRON", "STICK");
+        recipe("medium_cap", "shaped", "capacitor_medium", "capacitor_small", "part_battery", "REDSTONE_BLOCK");
+        recipe("large_cap", "shaped", "capacitor_large", "capacitor_medium", "part_battery", "GOLD_BLOCK");
+        recipe("lava_gen", "shaped", "generator_lava", "MAGMA_BLOCK", "part_heating_coil", "part_battery");
+        recipe("bio_gen", "shaped", "generator_bio", "COMPOSTER", "part_heating_coil", "part_battery");
+        recipe("nuclear", "shaped", "generator_nuclear", "BEACON", "alloy_reinforced_alloy", "part_advanced_circuit");
+        recipe("elec_gold_pan", "shaped", "electric_gold_pan", "tool_gold_pan", "part_motor", "part_circuit");
+        recipe("elec_ingot", "shaped", "electric_ingot_factory", "machine_smeltery", "part_heating_coil", "part_advanced_circuit");
+        recipe("elec_grinder", "shaped", "electric_ore_grinder", "machine_grindstone", "part_motor", "part_circuit");
+        recipe("auto_enchant", "shaped", "auto_enchanter", "ENCHANTING_TABLE", "part_advanced_circuit", "BOOK");
+        recipe("auto_anvil", "shaped", "auto_anvil", "ANVIL", "part_motor", "part_circuit");
+        recipe("carbon_press", "shaped", "carbon_press", "machine_compressor", "COAL_BLOCK", "part_circuit");
+        recipe("freezer", "shaped", "freezers", "BLUE_ICE", "part_cooling_unit", "part_circuit");
+        recipe("food_fab", "shaped", "food_fabricator", "SMOKER", "part_circuit", "BREAD");
+        recipe("produce", "shaped", "produce_collector", "HOPPER", "part_motor", "part_circuit");
+        recipe("cargo_connector", "shaped", "cargo_connector", "END_ROD", "part_circuit");
+        recipe("cargo_out_adv", "shaped", "cargo_output_advanced", "cargo_output", "part_advanced_circuit");
+        recipe("trash_can", "shaped", "trash_can", "CAULDRON", "LAVA_BUCKET", "part_circuit");
+        recipe("gps_control", "shaped", "gps_control", "LECTERN", "gps_transmitter", "part_advanced_circuit");
+        recipe("teleporter", "shaped", "teleporter", "END_PORTAL_FRAME", "gps_transmitter", "ENDER_EYE");
+        recipe("android_normal", "shaped", "android_normal", "ARMOR_STAND", "part_motor", "part_advanced_circuit");
+        recipe("android_miner", "shaped", "android_miner", "android_normal", "DIAMOND_PICKAXE");
+        recipe("android_farmer", "shaped", "android_farmer", "android_normal", "IRON_HOE");
+        recipe("nether_ice", "freeze", "geo_nether_ice", "ICE", "NETHERRACK");
+        recipe("oil_bucket", "pan", "geo_oil_bucket", "BUCKET");
+        recipe("hydraulic_mixer", "shaped", "hydraulic_mixer", "CAULDRON", "PISTON", "part_motor");
+        recipe("hydraulic_sieve", "shaped", "hydraulic_sieve", "HOPPER", "IRON_BARS", "part_motor");
+        recipe("diesel_engine", "shaped", "diesel_engine", "FURNACE", "part_motor", "fluid_diesel");
+        recipe("fluid_pump", "shaped", "fluid_pump", "DISPENSER", "fluid_pipe", "part_motor");
+        recipe("steam", "smelt", "fluid_steam", "WATER_BUCKET");
+        recipe("fluid_oil_from_bucket", "pan", "fluid_oil", "geo_oil_bucket");
+        recipe("diesel_fuel", "refine", "fluid_diesel", "fluid_oil");
+        recipe("ethylene", "refine", "petro_ethylene", "fluid_oil");
+        recipe("plastic", "polymer", "petro_plastic", "petro_ethylene");
+        recipe("rubber", "polymer", "petro_rubber", "petro_ethylene", "COAL");
+        recipe("polymerizer", "shaped", "polymerizer", "CAULDRON", "part_advanced_circuit", "petro_plastic");
+        recipe("water_fluid", "shaped", "fluid_water", "WATER_BUCKET");
+        recipe("lava_fluid", "shaped", "fluid_lava", "LAVA_BUCKET");
     }
 
     private static ItemGroup group(String id, String title, Material icon, int tier) {

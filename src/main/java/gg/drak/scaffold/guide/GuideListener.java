@@ -1,7 +1,5 @@
 package gg.drak.scaffold.guide;
 
-import gg.drak.scaffold.Scaffold;
-import gg.drak.scaffold.api.ScaffoldKeys;
 import gg.drak.scaffold.listener.AbstractConglomerate;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -21,7 +19,7 @@ public final class GuideListener extends AbstractConglomerate {
         }
 
         event.setCancelled(true);
-        if (!(event.getWhoClicked() instanceof Player player)) {
+        if (!(event.getWhoClicked() instanceof Player)) {
             return;
         }
 
@@ -34,13 +32,6 @@ public final class GuideListener extends AbstractConglomerate {
         if (bound == null) {
             return;
         }
-        if (bound.equals("back")) {
-            new GuideGui(player).open();
-            return;
-        }
-        if (bound.startsWith("group:")) {
-            Scaffold.getApi().groups().get(ScaffoldKeys.of(bound.substring("group:".length())))
-                    .ifPresent(group -> new GuideGui(player, group).open());
-        }
+        gui.click(bound);
     }
 }

@@ -20,6 +20,15 @@ public final class MessagesConfig extends SimpleConfiguration {
         given();
         reloaded();
         guideTitle();
+        guideClickRecipe();
+        guideClickIngredient();
+        guideClickMachine();
+        guideNoRecipe();
+        guideVanilla();
+        guideRecipeType();
+        guideEnergy();
+        guideTime();
+        guideRecipePage();
         disabledItem();
         cannotPlace();
         cannotBreak();
@@ -55,6 +64,42 @@ public final class MessagesConfig extends SimpleConfiguration {
 
     public String guideTitle() {
         return get("guide-title", "#38C1FCScaffold Guide");
+    }
+
+    public String guideClickRecipe() {
+        return get("guide-click-recipe", "#38C1FCClick to see how this is made");
+    }
+
+    public String guideClickIngredient() {
+        return get("guide-click-ingredient", "#38C1FCClick to view this ingredient");
+    }
+
+    public String guideClickMachine() {
+        return get("guide-click-machine", "#38C1FCClick to view this machine");
+    }
+
+    public String guideNoRecipe() {
+        return get("guide-no-recipe", "#FFAA00This item has no crafting recipe.");
+    }
+
+    public String guideVanilla() {
+        return get("guide-vanilla", "#AAAAAAVanilla Minecraft item");
+    }
+
+    public String guideRecipeType() {
+        return get("guide-recipe-type", "#AAAAAARecipe type");
+    }
+
+    public String guideEnergy() {
+        return get("guide-energy", "#FFAA00Energy: &f%amount% J");
+    }
+
+    public String guideTime() {
+        return get("guide-time", "#AAAAAATime: &f%ticks% ticks");
+    }
+
+    public String guideRecipePage() {
+        return get("guide-recipe-page", "#AAAAAARecipe &f%page%#AAAAAA/&f%max%");
     }
 
     public String disabledItem() {
