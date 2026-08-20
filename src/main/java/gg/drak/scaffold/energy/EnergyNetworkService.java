@@ -5,6 +5,7 @@ import gg.drak.scaffold.api.EnergyComponentType;
 import gg.drak.scaffold.api.MachineKind;
 import gg.drak.scaffold.api.registry.EnergyAPI;
 import gg.drak.scaffold.machine.MachineDefinition;
+import gg.drak.scaffold.machine.MachineInventories;
 import gg.drak.scaffold.storage.BlockRecord;
 import gg.drak.scaffold.storage.BlockStore;
 import org.bukkit.Location;
@@ -67,6 +68,13 @@ public final class EnergyNetworkService implements EnergyAPI {
             }
             if (definition.kind() == MachineKind.FUEL_GENERATOR || definition.kind() == MachineKind.SOLAR_GENERATOR
                     || definition.kind() == MachineKind.DIESEL_GENERATOR) {
+                if ((definition.kind() == MachineKind.FUEL_GENERATOR || definition.kind() == MachineKind.DIESEL_GENERATOR)
+                        && !MachineInventories.hasFuel(generator)) {
+                    continue;
+                }
+                if (definition.kind() == MachineKind.SOLAR_GENERATOR && !daylight(generator)) {
+                    continue;
+                }
                 int cap = definition.capacity();
                 generator.setEnergy(Math.min(cap, generator.energy() + definition.energyPerTick()));
             }
@@ -117,6 +125,15 @@ public final class EnergyNetworkService implements EnergyAPI {
     private int capacity(BlockRecord record) {
         MachineDefinition definition = definition(record);
         return definition == null ? 0 : definition.capacity();
+    }
+
+    private static boolean daylight(BlockRecord record) {
+        World world = world(record);
+        if (world == null || world.getEnvironment() != World.Environment.NORMAL) {
+            return false;
+        }
+        long time = world.getTime();
+        return time >= 0L && time < 12300L;
     }
 
     private static World world(BlockRecord record) {

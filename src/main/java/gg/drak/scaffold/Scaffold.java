@@ -15,6 +15,7 @@ import gg.drak.scaffold.fluid.FluidNetworkService;
 import gg.drak.scaffold.guide.GuideListener;
 import gg.drak.scaffold.listener.BlockListener;
 import gg.drak.scaffold.listener.WorldListener;
+import gg.drak.scaffold.machine.MachineGuiListener;
 import gg.drak.scaffold.machine.MachineTicker;
 import gg.drak.scaffold.nms.NmsBridge;
 import gg.drak.scaffold.nms.NmsLoader;
@@ -134,6 +135,7 @@ public final class Scaffold extends BetterPlugin {
         new BlockListener();
         new WorldListener();
         new GuideListener();
+        new MachineGuiListener();
         new ScaffoldCommand();
         new MachineTicker().start();
 

@@ -2,9 +2,11 @@ package gg.drak.scaffold.machine;
 
 import gg.drak.scaffold.Scaffold;
 import gg.drak.scaffold.ScaffoldApiImpl;
-import gg.drak.scaffold.api.MachineKind;
 import gg.drak.scaffold.storage.BlockRecord;
 import host.plas.bou.scheduling.TaskManager;
+import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.InventoryHolder;
 
 /**
  * Folia-safe repeating tick that runs energy, fluid, cargo, and processors.
@@ -30,13 +32,22 @@ public final class MachineTicker {
             if (definition == null) {
                 continue;
             }
-            if (definition.kind() == MachineKind.ELECTRIC_PROCESSOR || definition.kind() == MachineKind.HYDRAULIC_PROCESSOR) {
-                int cost = Math.max(1, definition.energyPerTick());
-                if (record.energy() >= cost) {
-                    record.setEnergy(record.energy() - cost);
-                }
+            if (guiOpen(record)) {
+                processed++;
+                continue;
             }
+            MachineProcessor.tick(record, definition);
             processed++;
         }
+    }
+
+    private static boolean guiOpen(BlockRecord record) {
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            InventoryHolder holder = player.getOpenInventory().getTopInventory().getHolder();
+            if (holder instanceof MachineGui gui && gui.isAt(record.world(), record.x(), record.y(), record.z())) {
+                return true;
+            }
+        }
+        return false;
     }
 }
