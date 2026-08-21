@@ -2,7 +2,7 @@ package gg.drak.scaffold.command;
 
 import gg.drak.scaffold.Scaffold;
 import gg.drak.scaffold.api.ScaffoldItem;
-import gg.drak.scaffold.guide.GuideGui;
+import gg.drak.scaffold.guide.GuideBookmark;
 import host.plas.bou.commands.CommandBuilder;
 import host.plas.bou.commands.CommandContext;
 import host.plas.bou.commands.CommandResult;
@@ -55,7 +55,7 @@ public final class ScaffoldCommand {
             ctx.sendMessage(Scaffold.getMessagesConfig().playersOnly());
             return CommandResult.FAILURE;
         }
-        new GuideGui(player).open();
+        GuideBookmark.open(player);
         return CommandResult.SUCCESS;
     }
 

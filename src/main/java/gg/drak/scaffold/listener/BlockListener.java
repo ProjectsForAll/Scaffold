@@ -123,7 +123,7 @@ public final class BlockListener extends AbstractConglomerate {
             }
             Scaffold.getInstance().sync(() -> {
                 if (player.isOnline()) {
-                    new gg.drak.scaffold.guide.GuideGui(player).open();
+                    gg.drak.scaffold.guide.GuideBookmark.open(player);
                 }
             }, 1L);
             return;

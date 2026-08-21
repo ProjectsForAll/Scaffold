@@ -60,6 +60,26 @@ public final class GuideGui extends AbstractInventoryGui {
         this.populate();
     }
 
+    public ItemGroup group() {
+        return this.group;
+    }
+
+    public int page() {
+        return this.page;
+    }
+
+    public ScaffoldItem recipeItem() {
+        return this.recipeItem;
+    }
+
+    public int recipeIndex() {
+        return this.recipeIndex;
+    }
+
+    public List<RecipeCursor> trail() {
+        return this.trail;
+    }
+
     public void open() {
         this.populate();
         this.player.openInventory(this.inventory);

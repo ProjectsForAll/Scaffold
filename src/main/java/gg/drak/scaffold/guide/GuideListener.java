@@ -6,6 +6,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.inventory.InventoryHolder;
 
 /**
@@ -39,5 +40,13 @@ public final class GuideListener extends AbstractConglomerate {
                 gui.click(bound);
             }
         }, 1L);
+    }
+
+    @EventHandler
+    public void onClose(InventoryCloseEvent event) {
+        InventoryHolder holder = event.getView().getTopInventory().getHolder();
+        if (holder instanceof GuideGui gui && event.getPlayer() instanceof Player player) {
+            GuideBookmark.saveIfLeaving(player, gui);
+        }
     }
 }
