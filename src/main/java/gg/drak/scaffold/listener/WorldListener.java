@@ -2,6 +2,7 @@ package gg.drak.scaffold.listener;
 
 import gg.drak.scaffold.Scaffold;
 import gg.drak.scaffold.storage.BlockStore;
+import gg.drak.scaffold.storage.UserRecord;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -31,7 +32,7 @@ public final class WorldListener extends AbstractConglomerate {
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
         BlockStore store = Scaffold.getBlockStore();
-        store.user(event.getPlayer().getUniqueId());
+        UserRecord user = store.user(event.getPlayer().getUniqueId());
         Scaffold.getApi().items().get("scaffold_guide").ifPresent(item -> {
             var inventory = event.getPlayer().getInventory();
             boolean has = false;
@@ -45,9 +46,19 @@ public final class WorldListener extends AbstractConglomerate {
                 inventory.setItem(slot, replacement);
                 has = true;
             }
-            if (!has && Scaffold.getMainConfig().isGiveGuideOnJoin()) {
-                inventory.addItem(item.createItem());
+            if (has) {
+                if (!user.receivedGuide()) {
+                    user.setReceivedGuide(true);
+                    store.saveUser(user);
+                }
+                return;
             }
+            if (user.receivedGuide() || !Scaffold.getMainConfig().isGiveGuideOnJoin()) {
+                return;
+            }
+            inventory.addItem(item.createItem());
+            user.setReceivedGuide(true);
+            store.saveUser(user);
         });
     }
 

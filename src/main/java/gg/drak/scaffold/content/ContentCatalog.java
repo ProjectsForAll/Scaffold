@@ -221,9 +221,9 @@ public final class ContentCatalog {
 
     private static void energyMachines() {
         machine("energy_regulator", energy, Material.DAYLIGHT_DETECTOR, "#FFFF55Energy Regulator",
-                MachineKind.ENERGY_REGULATOR, EnergyComponentType.REGULATOR, 0, 0, null);
+                MachineKind.ENERGY_REGULATOR, EnergyComponentType.REGULATOR, 256, 64, null);
         machine("energy_connector", energy, Material.END_ROD, "#FFAA00Energy Connector",
-                MachineKind.ENERGY_CONNECTOR, EnergyComponentType.CONNECTOR, 0, 0, null);
+                MachineKind.ENERGY_CONNECTOR, EnergyComponentType.CONNECTOR, 32, 32, null);
         machine("capacitor_small", energy, Material.REDSTONE_BLOCK, "#FF5555Small Capacitor",
                 MachineKind.CAPACITOR, EnergyComponentType.CAPACITOR, 128, 0, null);
         machine("capacitor_medium", energy, Material.REDSTONE_BLOCK, "#FF2222Medium Capacitor",

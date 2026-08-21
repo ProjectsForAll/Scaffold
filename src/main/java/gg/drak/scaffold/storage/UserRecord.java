@@ -1,5 +1,9 @@
 package gg.drak.scaffold.storage;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
@@ -37,7 +41,18 @@ public final class UserRecord {
     }
 
     public void setStatsJson(String statsJson) {
-        this.statsJson = statsJson;
+        this.statsJson = statsJson == null ? "{}" : statsJson;
+    }
+
+    public boolean receivedGuide() {
+        JsonObject root = statsObject();
+        return root.has("guideGiven") && root.get("guideGiven").getAsBoolean();
+    }
+
+    public void setReceivedGuide(boolean received) {
+        JsonObject root = statsObject();
+        root.addProperty("guideGiven", received);
+        this.statsJson = root.toString();
     }
 
     public String researchCsv() {
@@ -55,5 +70,17 @@ public final class UserRecord {
             }
         }
         return set;
+    }
+
+    private JsonObject statsObject() {
+        try {
+            JsonElement element = JsonParser.parseString(this.statsJson == null || this.statsJson.isBlank() ? "{}" : this.statsJson);
+            if (element.isJsonObject()) {
+                return element.getAsJsonObject();
+            }
+        } catch (RuntimeException ignored) {
+            // Replace corrupt stats with a fresh object.
+        }
+        return new JsonObject();
     }
 }

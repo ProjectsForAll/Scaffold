@@ -225,7 +225,7 @@ public final class MachineGui extends AbstractInventoryGui {
 
     private ItemStack energyItem(BlockRecord record) {
         int energy = record == null ? 0 : record.energy();
-        int cap = Math.max(1, this.definition.capacity());
+        int cap = Math.max(0, this.definition.capacity());
         Material material = energy <= 0 ? Material.RED_STAINED_GLASS_PANE
                 : energy >= cap ? Material.LIME_STAINED_GLASS_PANE : Material.YELLOW_STAINED_GLASS_PANE;
         return GuiItems.button(

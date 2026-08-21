@@ -11,14 +11,8 @@ import gg.drak.scaffold.storage.BlockStore;
 import org.bukkit.Location;
 import org.bukkit.World;
 
-import java.util.ArrayDeque;
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
-import java.util.Queue;
-import java.util.Set;
 
 /**
  * Energy stored on {@link BlockRecord}s. Charge moves along adjacent energy
@@ -72,7 +66,10 @@ public final class EnergyNetworkService implements EnergyAPI {
 
     public void tick() {
         this.generate();
-        this.distribute();
+        int hops = Math.max(1, Scaffold.getMainConfig().getEnergyRange());
+        for (int i = 0; i < hops; i++) {
+            this.distribute();
+        }
     }
 
     private void generate() {
@@ -95,36 +92,36 @@ public final class EnergyNetworkService implements EnergyAPI {
 
     private void distribute() {
         Map<String, BlockRecord> nodes = new HashMap<>();
-        List<BlockRecord> sources = new ArrayList<>();
         for (BlockRecord record : this.store.loadedBlocks()) {
-            MachineDefinition definition = definition(record);
-            if (!conducts(definition)) {
-                continue;
-            }
-            nodes.put(record.locationKey(), record);
-            if (isSource(definition) && record.energy() > 0) {
-                sources.add(record);
+            if (conducts(definition(record))) {
+                nodes.put(record.locationKey(), record);
             }
         }
-        int maxHops = Math.max(1, Scaffold.getMainConfig().getEnergyRange());
-        for (BlockRecord source : sources) {
-            if (source.energy() <= 0) {
-                continue;
-            }
+        for (BlockRecord source : nodes.values()) {
             MachineDefinition sourceDef = definition(source);
-            if (sourceDef == null) {
+            if (sourceDef == null || !outputsEnergy(sourceDef) || source.energy() <= 0) {
                 continue;
             }
-            for (BlockRecord sink : reachableSinks(source, sourceDef, nodes, maxHops)) {
+            for (int[] face : FACES) {
                 if (source.energy() <= 0) {
                     break;
                 }
-                MachineDefinition sinkDef = definition(sink);
-                if (sinkDef == null) {
+                BlockRecord neighbor = nodes.get(source.world() + ":"
+                        + (source.x() + face[0]) + ":"
+                        + (source.y() + face[1]) + ":"
+                        + (source.z() + face[2]));
+                if (neighbor == null || neighbor == source) {
                     continue;
                 }
-                int space = sinkDef.capacity() - sink.energy();
+                MachineDefinition sinkDef = definition(neighbor);
+                if (sinkDef == null || !acceptsEnergy(sinkDef)) {
+                    continue;
+                }
+                int space = sinkDef.capacity() - neighbor.energy();
                 if (space <= 0) {
+                    continue;
+                }
+                if (sinkDef.energyType() != EnergyComponentType.CONSUMER && source.energy() <= neighbor.energy()) {
                     continue;
                 }
                 int rate = Math.max(1, Math.max(sourceDef.energyPerTick(), sinkDef.energyPerTick()));
@@ -133,62 +130,23 @@ public final class EnergyNetworkService implements EnergyAPI {
                     continue;
                 }
                 source.setEnergy(source.energy() - move);
-                sink.setEnergy(sink.energy() + move);
+                neighbor.setEnergy(neighbor.energy() + move);
             }
         }
     }
 
-    private List<BlockRecord> reachableSinks(BlockRecord source, MachineDefinition sourceDef, Map<String, BlockRecord> nodes, int maxHops) {
-        List<BlockRecord> consumers = new ArrayList<>();
-        List<BlockRecord> capacitors = new ArrayList<>();
-        Queue<int[]> queue = new ArrayDeque<>();
-        Set<String> seen = new HashSet<>();
-        queue.add(new int[]{source.x(), source.y(), source.z(), 0});
-        seen.add(source.locationKey());
-        while (!queue.isEmpty()) {
-            int[] step = queue.poll();
-            int hops = step[3];
-            if (hops >= maxHops) {
-                continue;
-            }
-            for (int[] face : FACES) {
-                String key = source.world() + ":" + (step[0] + face[0]) + ":" + (step[1] + face[1]) + ":" + (step[2] + face[2]);
-                if (!seen.add(key)) {
-                    continue;
-                }
-                BlockRecord next = nodes.get(key);
-                if (next == null) {
-                    continue;
-                }
-                MachineDefinition nextDef = definition(next);
-                if (!conducts(nextDef)) {
-                    continue;
-                }
-                if (isSink(nextDef, sourceDef) && next != source && nextDef.capacity() > next.energy()) {
-                    if (nextDef.energyType() == EnergyComponentType.CONSUMER) {
-                        consumers.add(next);
-                    } else {
-                        capacitors.add(next);
-                    }
-                }
-                queue.add(new int[]{next.x(), next.y(), next.z(), hops + 1});
-            }
-        }
-        consumers.addAll(capacitors);
-        return consumers;
+    private static boolean outputsEnergy(MachineDefinition definition) {
+        return switch (definition.energyType()) {
+            case GENERATOR, CAPACITOR, CONNECTOR, REGULATOR -> true;
+            default -> false;
+        };
     }
 
-    private static boolean isSink(MachineDefinition definition, MachineDefinition sourceDef) {
-        if (definition.energyType() == EnergyComponentType.CONSUMER) {
-            return true;
-        }
-        return definition.energyType() == EnergyComponentType.CAPACITOR
-                && sourceDef.energyType() != EnergyComponentType.CAPACITOR;
-    }
-
-    private static boolean isSource(MachineDefinition definition) {
-        EnergyComponentType type = definition.energyType();
-        return type == EnergyComponentType.GENERATOR || type == EnergyComponentType.CAPACITOR;
+    private static boolean acceptsEnergy(MachineDefinition definition) {
+        return switch (definition.energyType()) {
+            case CONSUMER, CAPACITOR, CONNECTOR, REGULATOR -> true;
+            default -> false;
+        };
     }
 
     private static boolean isGenerator(MachineDefinition definition) {
