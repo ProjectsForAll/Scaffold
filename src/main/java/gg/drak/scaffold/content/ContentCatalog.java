@@ -91,6 +91,7 @@ public final class ContentCatalog {
         pylonStyle();
         remainingRecipes();
         RecipeYamlLoader.load(api);
+        RecipeProgression.warnUnreachable(api);
     }
 
     private static void resources() {
@@ -115,6 +116,7 @@ public final class ContentCatalog {
         item("gem_synthetic_sapphire", resources, Material.LAPIS_LAZULI, "#2244FFSynthetic Sapphire", "Lab-grown gem.", false);
         item("gem_synthetic_emerald", resources, Material.EMERALD, "#00FC88Synthetic Emerald", "Lab-grown gem.", false);
         recipe("steel", "smeltery", "ingot_steel", "dust_iron", "dust_coal");
+        recipe("steel_ingot", "smeltery", "ingot_steel", "IRON_INGOT", "COAL");
         recipe("bronze", "smeltery", "ingot_bronze", "dust_copper", "ingot_tin");
         recipe("brass", "smeltery", "ingot_brass", "dust_copper", "ingot_zinc");
         recipe("iron_dust", "grindstone", "dust_iron", "IRON_INGOT");
@@ -213,7 +215,7 @@ public final class ContentCatalog {
         machine("machine_mixing_pot", basicMachines, Material.CAULDRON, "#8B4513Mixing Pot",
                 MachineKind.MANUAL_MULTIBLOCK, EnergyComponentType.NONE, 0, 0, "mix");
         recipe("enhanced_table", "minecraft", "machine_enhanced_table", "CRAFTING_TABLE", "DISPENSER");
-        recipe("grindstone_block", "shaped", "machine_grindstone", "GRINDSTONE", "ingot_steel");
+        recipe("grindstone_block", "shaped", "machine_grindstone", "GRINDSTONE", "IRON_INGOT", "COBBLESTONE");
         recipe("smeltery_block", "shaped", "machine_smeltery", "FURNACE", "ingot_steel", "NETHER_BRICK");
     }
 
@@ -430,7 +432,7 @@ public final class ContentCatalog {
         recipe("ethylene", "refine", "petro_ethylene", "fluid_oil");
         recipe("plastic", "polymer", "petro_plastic", "petro_ethylene");
         recipe("rubber", "polymer", "petro_rubber", "petro_ethylene", "COAL");
-        recipe("polymerizer", "shaped", "polymerizer", "CAULDRON", "part_advanced_circuit", "petro_plastic");
+        recipe("polymerizer", "shaped", "polymerizer", "CAULDRON", "part_advanced_circuit", "GLASS");
         recipe("water_fluid", "shaped", "fluid_water", "WATER_BUCKET");
         recipe("lava_fluid", "shaped", "fluid_lava", "LAVA_BUCKET");
     }
