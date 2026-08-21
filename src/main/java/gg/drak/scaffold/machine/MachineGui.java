@@ -83,6 +83,16 @@ public final class MachineGui extends AbstractInventoryGui {
     }
 
     public void click(String bound) {
+        if (bound.equals("craft")) {
+            this.saveFromInventory();
+            BlockRecord record = Scaffold.getBlockStore().get(this.location).orElse(null);
+            if (record != null) {
+                MachineProcessor.craftOnce(record, this.definition);
+                Scaffold.getBlockStore().save(record);
+            }
+            this.open();
+            return;
+        }
         if (!bound.startsWith("channel:")) {
             return;
         }
@@ -131,8 +141,18 @@ public final class MachineGui extends AbstractInventoryGui {
             this.storageSlots.add(slot);
             contents[slot] = stored.get(slot);
         }
-        contents[22] = this.energyItem(record);
-        this.bindSlot(22, "energy");
+        if (this.definition.kind() == MachineKind.MANUAL_MULTIBLOCK) {
+            contents[22] = GuiItems.button(
+                    Material.LIME_DYE,
+                    "#00FC88Craft",
+                    "#AAAAAAClick to craft one item.",
+                    "#7f8c8dEach click crafts once."
+            );
+            this.bindSlot(22, "craft");
+        } else {
+            contents[22] = this.energyItem(record);
+            this.bindSlot(22, "energy");
+        }
         if (this.definition.kind() == MachineKind.FUEL_GENERATOR || this.definition.kind() == MachineKind.DIESEL_GENERATOR) {
             contents[12] = GuiItems.button(Material.COAL, "#FFAA00Fuel", "#AAAAAAPlace fuel in the slot to the right.");
             this.bindSlot(12, "fuel-label");

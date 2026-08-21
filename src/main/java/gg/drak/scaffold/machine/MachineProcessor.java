@@ -24,12 +24,35 @@ public final class MachineProcessor {
             burnFuel(record, definition);
             return;
         }
-        if (kind != MachineKind.ELECTRIC_PROCESSOR
-                && kind != MachineKind.HYDRAULIC_PROCESSOR
-                && kind != MachineKind.MANUAL_MULTIBLOCK) {
+        if (kind != MachineKind.ELECTRIC_PROCESSOR && kind != MachineKind.HYDRAULIC_PROCESSOR) {
             return;
         }
         process(record, definition);
+    }
+
+    /**
+     * Crafts a single matching recipe immediately. Used by simple (manual) machines.
+     */
+    public static boolean craftOnce(BlockRecord record, MachineDefinition definition) {
+        if (definition.kind() != MachineKind.MANUAL_MULTIBLOCK) {
+            return false;
+        }
+        String type = definition.recipeType();
+        if (type == null || type.isBlank()) {
+            return false;
+        }
+        Map<Integer, ItemStack> slots = MachineInventories.read(record);
+        ScaffoldRecipe recipe = match(type, slots, definition.kind());
+        if (recipe == null) {
+            return false;
+        }
+        ItemStack result = resultOf(recipe);
+        if (result == null || !insert(slots, MachineInventories.outputSlots(definition.kind()), result)) {
+            return false;
+        }
+        consumeIngredients(slots, definition.kind(), recipe);
+        MachineInventories.write(record, slots, 0);
+        return true;
     }
 
     private static void burnFuel(BlockRecord record, MachineDefinition definition) {

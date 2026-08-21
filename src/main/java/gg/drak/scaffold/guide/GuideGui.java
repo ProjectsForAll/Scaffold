@@ -2,9 +2,11 @@ package gg.drak.scaffold.guide;
 
 import gg.drak.scaffold.Scaffold;
 import gg.drak.scaffold.api.ItemGroup;
+import gg.drak.scaffold.api.MachineKind;
 import gg.drak.scaffold.api.ScaffoldItem;
 import gg.drak.scaffold.api.ScaffoldKeys;
 import gg.drak.scaffold.config.MessagesConfig;
+import gg.drak.scaffold.machine.MachineDefinition;
 import gg.drak.scaffold.recipe.ScaffoldRecipe;
 import host.plas.bou.gui.AbstractInventoryGui;
 import host.plas.bou.gui.GuiConfig;
@@ -256,7 +258,10 @@ public final class GuideGui extends AbstractInventoryGui {
         if (recipe != null && recipe.energyCost() > 0) {
             lore.add(messages.format(messages.guideEnergy(), "amount", Integer.toString(recipe.energyCost())));
         }
-        if (recipe != null && recipe.time() > 0) {
+        boolean manual = isManualWorkstation(type.machineId());
+        if (manual) {
+            lore.add(messages.guideManualCraft());
+        } else if (recipe != null && recipe.time() > 0) {
             lore.add(messages.format(messages.guideTime(), "ticks", Integer.toString(recipe.time())));
         }
         if (type.machineId() != null && Scaffold.getApi().items().get(type.machineId()).isPresent()) {
@@ -313,6 +318,14 @@ public final class GuideGui extends AbstractInventoryGui {
         } catch (IllegalArgumentException ignored) {
             return null;
         }
+    }
+
+    private static boolean isManualWorkstation(String machineId) {
+        if (machineId == null || machineId.isBlank()) {
+            return false;
+        }
+        MachineDefinition definition = Scaffold.getApi().machines().get(ScaffoldKeys.of(machineId)).orElse(null);
+        return definition != null && definition.kind() == MachineKind.MANUAL_MULTIBLOCK;
     }
 
     private static int parseInt(String raw, int fallback) {

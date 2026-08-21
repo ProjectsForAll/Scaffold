@@ -28,6 +28,7 @@ public final class MessagesConfig extends SimpleConfiguration {
         guideRecipeType();
         guideEnergy();
         guideTime();
+        guideManualCraft();
         guideRecipePage();
         disabledItem();
         cannotPlace();
@@ -96,6 +97,10 @@ public final class MessagesConfig extends SimpleConfiguration {
 
     public String guideTime() {
         return get("guide-time", "#AAAAAATime: &f%ticks% ticks");
+    }
+
+    public String guideManualCraft() {
+        return get("guide-manual-craft", "#AAAAAAClick Craft once per item.");
     }
 
     public String guideRecipePage() {
