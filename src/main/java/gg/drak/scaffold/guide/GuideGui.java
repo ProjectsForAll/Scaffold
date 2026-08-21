@@ -213,9 +213,8 @@ public final class GuideGui extends AbstractInventoryGui {
                     continue;
                 }
                 String token = ingredients.get(i);
-                String bound = Scaffold.getApi().items().get(token).isPresent()
-                        ? "recipe:" + ScaffoldKeys.of(token).getKey()
-                        : null;
+                Optional<ScaffoldItem> custom = Scaffold.getApi().items().get(token);
+                String bound = custom.map(item -> "recipe:" + item.getKey().getKey()).orElse(null);
                 this.putBound(contents, RECIPE_GRID[i], stackFor(token, messages), bound);
             }
             GuideRecipeTypes.TypeInfo type = GuideRecipeTypes.of(recipe.type());

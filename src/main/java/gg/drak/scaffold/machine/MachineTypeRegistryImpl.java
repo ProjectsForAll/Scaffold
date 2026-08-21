@@ -23,6 +23,9 @@ public final class MachineTypeRegistryImpl implements MachineTypeRegistry {
 
     @Override
     public Optional<MachineDefinition> get(NamespacedKey key) {
+        if (key == null) {
+            return Optional.empty();
+        }
         return Optional.ofNullable(this.machines.get(key));
     }
 

@@ -4,6 +4,8 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 
+import java.util.Locale;
+
 /**
  * Persistent data keys used on items and (where needed) blocks.
  */
@@ -15,18 +17,66 @@ public final class ScaffoldKeys {
     }
 
     /**
-     * @param id path only, such as {@code steel_ingot}
-     * @return {@code scaffold:<id>}
+     * @param id path only, such as {@code steel_ingot}, or a full {@code namespace:path}
+     * @return {@code scaffold:<id>} (or the given namespace), or {@code null} if the id is not a valid key
      */
     public static NamespacedKey of(String id) {
-        if (id == null) {
+        if (id == null || id.isBlank()) {
             return null;
         }
-        if (id.contains(":")) {
-            String[] parts = id.split(":", 2);
-            return new NamespacedKey(parts[0], parts[1]);
+        String namespace = NAMESPACE;
+        String path = id;
+        int colon = id.indexOf(':');
+        if (colon >= 0) {
+            namespace = id.substring(0, colon);
+            path = id.substring(colon + 1);
         }
-        return new NamespacedKey(NAMESPACE, id);
+        namespace = namespace.toLowerCase(Locale.ROOT);
+        path = path.toLowerCase(Locale.ROOT);
+        if (!isNamespace(namespace) || !isPath(path)) {
+            return null;
+        }
+        return new NamespacedKey(namespace, path);
+    }
+
+    private static boolean isNamespace(String value) {
+        if (value.isEmpty()) {
+            return false;
+        }
+        for (int i = 0; i < value.length(); i++) {
+            char character = value.charAt(i);
+            if (character >= 'a' && character <= 'z') {
+                continue;
+            }
+            if (character >= '0' && character <= '9') {
+                continue;
+            }
+            if (character == '_' || character == '-' || character == '.') {
+                continue;
+            }
+            return false;
+        }
+        return true;
+    }
+
+    private static boolean isPath(String value) {
+        if (value.isEmpty()) {
+            return false;
+        }
+        for (int i = 0; i < value.length(); i++) {
+            char character = value.charAt(i);
+            if (character >= 'a' && character <= 'z') {
+                continue;
+            }
+            if (character >= '0' && character <= '9') {
+                continue;
+            }
+            if (character == '_' || character == '-' || character == '.' || character == '/') {
+                continue;
+            }
+            return false;
+        }
+        return true;
     }
 
     /**

@@ -26,6 +26,9 @@ public final class ItemGroupRegistryImpl implements ItemGroupRegistry {
 
     @Override
     public Optional<ItemGroup> get(NamespacedKey key) {
+        if (key == null) {
+            return Optional.empty();
+        }
         return Optional.ofNullable(this.groups.get(key));
     }
 

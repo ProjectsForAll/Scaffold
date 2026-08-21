@@ -27,12 +27,19 @@ public final class ItemRegistryImpl implements ItemRegistry {
 
     @Override
     public Optional<ScaffoldItem> get(NamespacedKey key) {
+        if (key == null) {
+            return Optional.empty();
+        }
         return Optional.ofNullable(this.items.get(key));
     }
 
     @Override
     public Optional<ScaffoldItem> get(String id) {
-        return this.get(ScaffoldKeys.of(id));
+        NamespacedKey key = ScaffoldKeys.of(id);
+        if (key == null) {
+            return Optional.empty();
+        }
+        return this.get(key);
     }
 
     @Override
