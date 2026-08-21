@@ -33,6 +33,11 @@ public final class GuideRecipeTypes {
             case "refine" -> new TypeInfo("#222222Oil Refinery", Material.BREWING_STAND, "refinery", "Refined petrochemicals.");
             case "polymer" -> new TypeInfo("#AAAAAAPolymerizer", Material.CAULDRON, "polymerizer", "Polymerized feedstock.");
             case "fuel" -> new TypeInfo("#555555Fuel Generator", Material.FURNACE, "generator_coal", "Burned as generator fuel.");
+            case "furnace" -> new TypeInfo("#AAAAAAFurnace", Material.FURNACE, null, "Smelted in a vanilla furnace.");
+            case "blasting" -> new TypeInfo("#FF5500Blast Furnace", Material.BLAST_FURNACE, null, "Smelted in a blast furnace.");
+            case "smoking" -> new TypeInfo("#FC8C38Smoker", Material.SMOKER, null, "Cooked in a smoker.");
+            case "campfire" -> new TypeInfo("#FFAA00Campfire", Material.CAMPFIRE, null, "Cooked on a campfire.");
+            case "stonecutting" -> new TypeInfo("#AAAAAAStonecutter", Material.STONECUTTER, null, "Cut at a stonecutter.");
             default -> new TypeInfo("#AAAAAA" + titleCase(type), Material.KNOWLEDGE_BOOK, null, "Special recipe.");
         };
     }

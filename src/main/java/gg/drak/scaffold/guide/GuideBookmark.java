@@ -9,6 +9,7 @@ import gg.drak.scaffold.api.ItemGroup;
 import gg.drak.scaffold.api.ScaffoldItem;
 import gg.drak.scaffold.api.ScaffoldKeys;
 import gg.drak.scaffold.storage.UserRecord;
+import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.InventoryHolder;
 
@@ -32,6 +33,9 @@ public final class GuideBookmark {
         guide.addProperty("page", gui.page());
         if (gui.recipeItem() != null) {
             guide.addProperty("item", gui.recipeItem().getKey().getKey());
+            guide.addProperty("recipe", gui.recipeIndex());
+        } else if (gui.vanillaMaterial() != null) {
+            guide.addProperty("item", "vanilla:" + gui.vanillaMaterial().name());
             guide.addProperty("recipe", gui.recipeIndex());
         }
         JsonArray trail = new JsonArray();
@@ -78,10 +82,16 @@ public final class GuideBookmark {
         }
         int page = guide.has("page") ? Math.max(0, guide.get("page").getAsInt()) : 0;
         ScaffoldItem item = null;
+        Material vanilla = null;
         int recipe = 0;
         if (guide.has("item")) {
-            item = Scaffold.getApi().items().get(guide.get("item").getAsString()).orElse(null);
+            String itemId = guide.get("item").getAsString();
             recipe = guide.has("recipe") ? Math.max(0, guide.get("recipe").getAsInt()) : 0;
+            if (itemId.startsWith("vanilla:")) {
+                vanilla = Material.matchMaterial(itemId.substring("vanilla:".length()));
+            } else {
+                item = Scaffold.getApi().items().get(itemId).orElse(null);
+            }
         }
         List<GuideGui.RecipeCursor> trail = new ArrayList<>();
         if (guide.has("trail") && guide.get("trail").isJsonArray()) {
@@ -98,15 +108,24 @@ public final class GuideBookmark {
                 } catch (NumberFormatException ignored) {
                     continue;
                 }
-                if (Scaffold.getApi().items().get(id).isPresent()) {
+                if (knownView(id)) {
                     trail.add(new GuideGui.RecipeCursor(id, Math.max(0, index)));
                 }
             }
         }
-        if (item == null && group == null) {
+        if (item == null && vanilla == null && group == null) {
             return new GuideGui(player);
         }
-        return new GuideGui(player, group, page, item, recipe, trail);
+        return new GuideGui(player, group, page, item, vanilla, recipe, trail);
+    }
+
+    private static boolean knownView(String id) {
+        String token = id.startsWith("vanilla:") ? id.substring("vanilla:".length()) : id;
+        if (Scaffold.getApi().items().get(token).isPresent()) {
+            return true;
+        }
+        Material material = Material.matchMaterial(token);
+        return material != null && !material.isAir();
     }
 
     private static JsonObject parse(String stats) {
