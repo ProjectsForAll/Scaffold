@@ -261,7 +261,7 @@ public final class ContentCatalog {
         machine("produce_collector", energy, Material.HOPPER, "#00FC88Produce Collector",
                 MachineKind.ELECTRIC_PROCESSOR, EnergyComponentType.CONSUMER, 128, 4, null);
         recipe("regulator", "shaped", "energy_regulator", "part_circuit", "DAYLIGHT_DETECTOR", "ingot_steel");
-        recipe("connector", "shaped", "energy_connector", "part_copper_wire", "END_ROD");
+        recipe("connector", "shaped", "energy_connector", "part_copper_wire", "REDSTONE");
         recipe("small_cap", "shaped", "capacitor_small", "part_battery", "REDSTONE_BLOCK");
         recipe("coal_gen", "shaped", "generator_coal", "FURNACE", "part_heating_coil", "part_battery");
         recipe("solar_gen", "shaped", "generator_solar", "part_solar_cell", "DAYLIGHT_DETECTOR", "part_circuit");
