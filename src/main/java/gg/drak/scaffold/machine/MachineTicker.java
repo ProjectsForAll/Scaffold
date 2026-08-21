@@ -22,6 +22,7 @@ public final class MachineTicker {
         api.energyService().tick();
         api.fluidService().tick();
         api.cargoService().tick();
+        refreshOpenGuis();
         int cap = Scaffold.getMainConfig().getMaxMachinesPerChunk();
         int processed = 0;
         for (BlockRecord record : Scaffold.getBlockStore().loadedBlocks()) {
@@ -38,6 +39,15 @@ public final class MachineTicker {
             }
             MachineProcessor.tick(record, definition);
             processed++;
+        }
+    }
+
+    private static void refreshOpenGuis() {
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            InventoryHolder holder = player.getOpenInventory().getTopInventory().getHolder();
+            if (holder instanceof MachineGui gui) {
+                gui.refreshEnergy();
+            }
         }
     }
 

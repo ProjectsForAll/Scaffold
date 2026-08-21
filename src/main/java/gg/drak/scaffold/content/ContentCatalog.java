@@ -272,7 +272,7 @@ public final class ContentCatalog {
         machine("cargo_manager", cargo, Material.OBSERVER, "#55FF55Cargo Manager",
                 MachineKind.CARGO_MANAGER, EnergyComponentType.CONSUMER, 64, 2, null);
         machine("cargo_connector", cargo, Material.END_ROD, "#AAAAAACargo Connector",
-                MachineKind.CARGO_CONNECTOR, EnergyComponentType.CONNECTOR, 0, 0, null);
+                MachineKind.CARGO_CONNECTOR, EnergyComponentType.NONE, 0, 0, null);
         machine("cargo_input", cargo, Material.HOPPER, "#00FC88Cargo Input Node",
                 MachineKind.CARGO_INPUT, EnergyComponentType.NONE, 0, 0, null);
         machine("cargo_output", cargo, Material.DROPPER, "#FF5555Cargo Output Node",

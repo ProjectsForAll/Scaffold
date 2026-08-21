@@ -131,6 +131,22 @@ public final class MachineGui extends AbstractInventoryGui {
         this.inventory.setContents(contents);
     }
 
+    public void refreshEnergy() {
+        if (this.definition.kind() == MachineKind.MANUAL_MULTIBLOCK
+                || this.definition.kind() == MachineKind.CARGO_INPUT
+                || this.definition.kind() == MachineKind.CARGO_OUTPUT
+                || this.definition.kind() == MachineKind.CARGO_MANAGER
+                || this.definition.kind() == MachineKind.CARGO_CONNECTOR
+                || this.definition.kind() == MachineKind.FLUID_TANK
+                || this.definition.kind() == MachineKind.FLUID_PIPE
+                || this.definition.kind() == MachineKind.FLUID_PUMP) {
+            return;
+        }
+        BlockRecord record = Scaffold.getBlockStore().get(this.location).orElse(null);
+        this.inventory.setItem(4, this.statusItem(record));
+        this.inventory.setItem(22, this.energyItem(record));
+    }
+
     private void populateProcessing(ItemStack[] contents, BlockRecord record) {
         Map<Integer, ItemStack> stored = record == null ? Map.of() : MachineInventories.read(record);
         for (int slot : MachineInventories.inputSlots(this.definition.kind())) {

@@ -11,10 +11,24 @@ import gg.drak.scaffold.storage.BlockStore;
 import org.bukkit.Location;
 import org.bukkit.World;
 
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Queue;
+import java.util.Set;
+
 /**
- * Energy stored on {@link BlockRecord}s plus a simple range-based distribute tick.
+ * Energy stored on {@link BlockRecord}s. Charge moves along adjacent energy
+ * machines and energy connectors (not through air).
  */
 public final class EnergyNetworkService implements EnergyAPI {
+    private static final int[][] FACES = {
+            {1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}
+    };
+
     private final BlockStore store;
 
     public EnergyNetworkService(BlockStore store) {
@@ -56,66 +70,143 @@ public final class EnergyNetworkService implements EnergyAPI {
         }).orElse(false);
     }
 
-    /**
-     * Pulls from generators/capacitors and fills nearby consumers.
-     */
     public void tick() {
-        int range = Scaffold.getMainConfig().getEnergyRange();
+        this.generate();
+        this.distribute();
+    }
+
+    private void generate() {
         for (BlockRecord generator : this.store.loadedBlocks()) {
             MachineDefinition definition = definition(generator);
-            if (definition == null) {
+            if (definition == null || !isGenerator(definition)) {
                 continue;
             }
-            if (definition.kind() == MachineKind.FUEL_GENERATOR || definition.kind() == MachineKind.SOLAR_GENERATOR
-                    || definition.kind() == MachineKind.DIESEL_GENERATOR) {
-                if ((definition.kind() == MachineKind.FUEL_GENERATOR || definition.kind() == MachineKind.DIESEL_GENERATOR)
-                        && !MachineInventories.hasFuel(generator)) {
-                    continue;
-                }
-                if (definition.kind() == MachineKind.SOLAR_GENERATOR && !daylight(generator)) {
-                    continue;
-                }
-                int cap = definition.capacity();
-                generator.setEnergy(Math.min(cap, generator.energy() + definition.energyPerTick()));
+            if ((definition.kind() == MachineKind.FUEL_GENERATOR || definition.kind() == MachineKind.DIESEL_GENERATOR)
+                    && !MachineInventories.hasFuel(generator)) {
+                continue;
+            }
+            if (definition.kind() == MachineKind.SOLAR_GENERATOR && !daylight(generator)) {
+                continue;
+            }
+            int cap = Math.max(0, definition.capacity());
+            generator.setEnergy(Math.min(cap, generator.energy() + Math.max(0, definition.energyPerTick())));
+        }
+    }
+
+    private void distribute() {
+        Map<String, BlockRecord> nodes = new HashMap<>();
+        List<BlockRecord> sources = new ArrayList<>();
+        for (BlockRecord record : this.store.loadedBlocks()) {
+            MachineDefinition definition = definition(record);
+            if (!conducts(definition)) {
+                continue;
+            }
+            nodes.put(record.locationKey(), record);
+            if (isSource(definition) && record.energy() > 0) {
+                sources.add(record);
             }
         }
-        for (BlockRecord source : this.store.loadedBlocks()) {
-            MachineDefinition definition = definition(source);
-            if (definition == null) {
-                continue;
-            }
-            if (definition.energyType() != EnergyComponentType.GENERATOR
-                    && definition.energyType() != EnergyComponentType.CAPACITOR
-                    && definition.energyType() != EnergyComponentType.REGULATOR) {
-                continue;
-            }
+        int maxHops = Math.max(1, Scaffold.getMainConfig().getEnergyRange());
+        for (BlockRecord source : sources) {
             if (source.energy() <= 0) {
                 continue;
             }
-            World world = world(source);
-            if (world == null) {
+            MachineDefinition sourceDef = definition(source);
+            if (sourceDef == null) {
                 continue;
             }
-            for (BlockRecord consumer : this.store.loadedBlocks()) {
-                if (consumer == source || !consumer.world().equals(source.world())) {
+            for (BlockRecord sink : reachableSinks(source, sourceDef, nodes, maxHops)) {
+                if (source.energy() <= 0) {
+                    break;
+                }
+                MachineDefinition sinkDef = definition(sink);
+                if (sinkDef == null) {
                     continue;
                 }
-                MachineDefinition consumerDef = definition(consumer);
-                if (consumerDef == null || consumerDef.energyType() != EnergyComponentType.CONSUMER) {
+                int space = sinkDef.capacity() - sink.energy();
+                if (space <= 0) {
                     continue;
                 }
-                if (distance(source, consumer) > range) {
+                int rate = Math.max(1, Math.max(sourceDef.energyPerTick(), sinkDef.energyPerTick()));
+                int move = Math.min(space, Math.min(source.energy(), rate));
+                if (move <= 0) {
                     continue;
                 }
-                int space = consumerDef.capacity() - consumer.energy();
-                if (space <= 0 || source.energy() <= 0) {
-                    continue;
-                }
-                int move = Math.min(space, Math.min(source.energy(), Math.max(1, consumerDef.energyPerTick())));
                 source.setEnergy(source.energy() - move);
-                consumer.setEnergy(consumer.energy() + move);
+                sink.setEnergy(sink.energy() + move);
             }
         }
+    }
+
+    private List<BlockRecord> reachableSinks(BlockRecord source, MachineDefinition sourceDef, Map<String, BlockRecord> nodes, int maxHops) {
+        List<BlockRecord> consumers = new ArrayList<>();
+        List<BlockRecord> capacitors = new ArrayList<>();
+        Queue<int[]> queue = new ArrayDeque<>();
+        Set<String> seen = new HashSet<>();
+        queue.add(new int[]{source.x(), source.y(), source.z(), 0});
+        seen.add(source.locationKey());
+        while (!queue.isEmpty()) {
+            int[] step = queue.poll();
+            int hops = step[3];
+            if (hops >= maxHops) {
+                continue;
+            }
+            for (int[] face : FACES) {
+                String key = source.world() + ":" + (step[0] + face[0]) + ":" + (step[1] + face[1]) + ":" + (step[2] + face[2]);
+                if (!seen.add(key)) {
+                    continue;
+                }
+                BlockRecord next = nodes.get(key);
+                if (next == null) {
+                    continue;
+                }
+                MachineDefinition nextDef = definition(next);
+                if (!conducts(nextDef)) {
+                    continue;
+                }
+                if (isSink(nextDef, sourceDef) && next != source && nextDef.capacity() > next.energy()) {
+                    if (nextDef.energyType() == EnergyComponentType.CONSUMER) {
+                        consumers.add(next);
+                    } else {
+                        capacitors.add(next);
+                    }
+                }
+                queue.add(new int[]{next.x(), next.y(), next.z(), hops + 1});
+            }
+        }
+        consumers.addAll(capacitors);
+        return consumers;
+    }
+
+    private static boolean isSink(MachineDefinition definition, MachineDefinition sourceDef) {
+        if (definition.energyType() == EnergyComponentType.CONSUMER) {
+            return true;
+        }
+        return definition.energyType() == EnergyComponentType.CAPACITOR
+                && sourceDef.energyType() != EnergyComponentType.CAPACITOR;
+    }
+
+    private static boolean isSource(MachineDefinition definition) {
+        EnergyComponentType type = definition.energyType();
+        return type == EnergyComponentType.GENERATOR || type == EnergyComponentType.CAPACITOR;
+    }
+
+    private static boolean isGenerator(MachineDefinition definition) {
+        MachineKind kind = definition.kind();
+        return kind == MachineKind.FUEL_GENERATOR
+                || kind == MachineKind.SOLAR_GENERATOR
+                || kind == MachineKind.DIESEL_GENERATOR;
+    }
+
+    private static boolean conducts(MachineDefinition definition) {
+        if (definition == null) {
+            return false;
+        }
+        return switch (definition.energyType()) {
+            case GENERATOR, CONSUMER, CAPACITOR, REGULATOR -> true;
+            case CONNECTOR -> definition.kind() == MachineKind.ENERGY_CONNECTOR;
+            default -> false;
+        };
     }
 
     private MachineDefinition definition(BlockRecord record) {
@@ -138,12 +229,5 @@ public final class EnergyNetworkService implements EnergyAPI {
 
     private static World world(BlockRecord record) {
         return org.bukkit.Bukkit.getWorld(record.world());
-    }
-
-    private static double distance(BlockRecord a, BlockRecord b) {
-        int dx = a.x() - b.x();
-        int dy = a.y() - b.y();
-        int dz = a.z() - b.z();
-        return Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
 }
