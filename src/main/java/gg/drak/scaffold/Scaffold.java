@@ -19,6 +19,7 @@ import gg.drak.scaffold.machine.MachineGuiListener;
 import gg.drak.scaffold.machine.MachineTicker;
 import gg.drak.scaffold.nms.NmsBridge;
 import gg.drak.scaffold.nms.NmsLoader;
+import gg.drak.scaffold.recipe.VanillaRecipeService;
 import gg.drak.scaffold.research.ResearchService;
 import gg.drak.scaffold.storage.BlockStore;
 import gg.drak.scaffold.storage.StorageBackend;
@@ -43,6 +44,7 @@ public final class Scaffold extends BetterPlugin {
     private static BlockStore blockStore;
     private static ScaffoldApiImpl api;
     private static NmsBridge nms;
+    private static VanillaRecipeService vanillaRecipes;
 
     public static Scaffold getInstance() {
         return instance;
@@ -129,6 +131,8 @@ public final class Scaffold extends BetterPlugin {
         api = new ScaffoldApiImpl(energy, fluids, cargo, research);
         api.exposeServices();
         api.registerAddon(new BuiltInAddon());
+        vanillaRecipes = new VanillaRecipeService();
+        vanillaRecipes.registerAll();
 
         nms = NmsLoader.load();
 
@@ -144,6 +148,9 @@ public final class Scaffold extends BetterPlugin {
 
     @Override
     public void onBaseDisable() {
+        if (vanillaRecipes != null) {
+            vanillaRecipes.unregisterAll();
+        }
         if (blockStore != null) {
             blockStore.flush();
         }

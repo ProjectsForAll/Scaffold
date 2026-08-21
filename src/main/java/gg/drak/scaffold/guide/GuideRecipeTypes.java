@@ -17,7 +17,8 @@ public final class GuideRecipeTypes {
             return minecraft();
         }
         return switch (type) {
-            case "shaped" -> new TypeInfo("#FFAA00Enhanced Crafting Table", Material.CRAFTING_TABLE, "machine_enhanced_table", "Crafted in a 3x3 grid.");
+            case "minecraft", "vanilla" -> minecraft();
+            case "shaped" -> new TypeInfo("#FFAA00Enhanced Crafting Table", Material.CRAFTING_TABLE, "machine_enhanced_table", "Crafted in an Enhanced Crafting Table.");
             case "grindstone" -> new TypeInfo("#AAAAAAGrindstone", Material.GRINDSTONE, "machine_grindstone", "Crushed or ground.");
             case "smeltery" -> new TypeInfo("#FF5500Smeltery", Material.FURNACE, "machine_smeltery", "Alloyed in a smeltery.");
             case "altar" -> new TypeInfo("#AA00AAMagic Altar", Material.ENCHANTING_TABLE, "machine_magic_altar", "Infused on a magic altar.");
@@ -37,7 +38,7 @@ public final class GuideRecipeTypes {
     }
 
     public static TypeInfo minecraft() {
-        return new TypeInfo("#55FF55Minecraft", Material.GRASS_BLOCK, null, "Obtained in vanilla Minecraft.");
+        return new TypeInfo("#55FF55Crafting Table", Material.CRAFTING_TABLE, null, "Craft this in a vanilla Minecraft crafting table.");
     }
 
     public static TypeInfo none() {

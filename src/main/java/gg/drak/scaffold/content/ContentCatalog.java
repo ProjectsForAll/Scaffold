@@ -212,7 +212,7 @@ public final class ContentCatalog {
                 MachineKind.MANUAL_MULTIBLOCK, EnergyComponentType.NONE, 0, 0, "altar");
         machine("machine_mixing_pot", basicMachines, Material.CAULDRON, "#8B4513Mixing Pot",
                 MachineKind.MANUAL_MULTIBLOCK, EnergyComponentType.NONE, 0, 0, "mix");
-        recipe("enhanced_table", "shaped", "machine_enhanced_table", "CRAFTING_TABLE", "DISPENSER");
+        recipe("enhanced_table", "minecraft", "machine_enhanced_table", "CRAFTING_TABLE", "DISPENSER");
         recipe("grindstone_block", "shaped", "machine_grindstone", "GRINDSTONE", "ingot_steel");
         recipe("smeltery_block", "shaped", "machine_smeltery", "FURNACE", "ingot_steel", "NETHER_BRICK");
     }
