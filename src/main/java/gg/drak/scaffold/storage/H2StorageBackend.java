@@ -32,12 +32,19 @@ public final class H2StorageBackend implements StorageBackend {
             Class.forName("org.h2.Driver");
             DatabaseConfig config = Scaffold.getDatabaseConfig();
             File file = new File(Scaffold.getInstance().getDataFolder(), config.getH2FileName());
-            this.connection = DriverManager.getConnection("jdbc:h2:file:" + file.getAbsolutePath() + ";MODE=MySQL");
+            File parent = file.getParentFile();
+            if (parent != null) {
+                parent.mkdirs();
+            }
+            String path = file.getAbsolutePath().replace('\\', '/');
+            this.connection = DriverManager.getConnection("jdbc:h2:file:" + path + ";MODE=MySQL;DATABASE_TO_LOWER=TRUE");
             try (Statement statement = this.connection.createStatement()) {
-                for (String part : SqlStatements.createTables(config.getConnectorSet(), true).split(";;")) {
-                    if (!part.isBlank()) {
-                        statement.execute(part);
+                for (String part : SqlStatements.createH2Tables(this.prefix).split(";;")) {
+                    String sql = part.trim();
+                    if (sql.isEmpty()) {
+                        continue;
                     }
+                    statement.execute(sql);
                 }
             }
         } catch (Exception exception) {

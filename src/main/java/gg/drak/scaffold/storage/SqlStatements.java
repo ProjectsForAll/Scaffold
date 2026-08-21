@@ -4,6 +4,8 @@ import gg.drak.scaffold.Scaffold;
 import host.plas.bou.sql.ConnectorSet;
 import host.plas.bou.sql.DatabaseType;
 
+import java.sql.SQLException;
+
 /**
  * SQL dialect snippets. H2 uses SQLite-like types with MySQL-like upsert where needed.
  */
@@ -20,7 +22,10 @@ public final class SqlStatements {
 
     public static String createTables(ConnectorSet set, boolean h2) {
         String prefix = set.getTablePrefix();
-        if (set.getType() == DatabaseType.MYSQL && !h2) {
+        if (h2) {
+            return createH2Tables(prefix);
+        }
+        if (set.getType() == DatabaseType.MYSQL) {
             return "CREATE TABLE IF NOT EXISTS `" + prefix + "users` (" +
                     "uuid VARCHAR(36) NOT NULL, " +
                     "research TEXT, " +
@@ -66,6 +71,34 @@ public final class SqlStatements {
                 ");;";
     }
 
+    /**
+     * H2 is opened with {@code MODE=MySQL}. That mode rejects {@code TEXT} primary keys
+     * (MySQL does too), so columns must be {@code VARCHAR} and there must be no {@code ENGINE} clause.
+     */
+    public static String createH2Tables(String prefix) {
+        return "CREATE TABLE IF NOT EXISTS `" + prefix + "users` (" +
+                "uuid VARCHAR(36) NOT NULL, " +
+                "research LONGTEXT, " +
+                "stats LONGTEXT, " +
+                "PRIMARY KEY (uuid)" +
+                ");;" +
+                "CREATE TABLE IF NOT EXISTS `" + prefix + "blocks` (" +
+                "world VARCHAR(64) NOT NULL, " +
+                "x INT NOT NULL, " +
+                "y INT NOT NULL, " +
+                "z INT NOT NULL, " +
+                "chunk_x INT NOT NULL, " +
+                "chunk_z INT NOT NULL, " +
+                "item_id VARCHAR(128) NOT NULL, " +
+                "energy INT NOT NULL DEFAULT 0, " +
+                "fluid_id VARCHAR(64), " +
+                "fluid_amount INT NOT NULL DEFAULT 0, " +
+                "cargo_channel INT NOT NULL DEFAULT 0, " +
+                "extra LONGTEXT, " +
+                "PRIMARY KEY (world, x, y, z)" +
+                ");;";
+    }
+
     public static String selectUser(ConnectorSet set) {
         return "SELECT uuid, research, stats FROM `" + set.getTablePrefix() + "users` WHERE uuid = ?;";
     }
@@ -102,6 +135,10 @@ public final class SqlStatements {
     }
 
     public static void warn(Exception exception) {
-        Scaffold.getInstance().logWarning("Storage error: " + exception.getMessage());
+        String extra = "";
+        if (exception instanceof SQLException sql) {
+            extra = " (SQLState " + sql.getSQLState() + ")";
+        }
+        Scaffold.getInstance().logWarning("Storage error: " + exception.getMessage() + extra);
     }
 }
